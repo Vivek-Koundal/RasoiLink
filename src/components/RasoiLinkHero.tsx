@@ -45,6 +45,7 @@ export default function RasoiLinkHero({
 
   return (
     <main
+      id="portal-selection"
       className={`rasoi-hero min-h-screen bg-neutral-950${isLeaving ? ' is-leaving' : ''}`}
       aria-label="RasoiLink role selection"
     >
