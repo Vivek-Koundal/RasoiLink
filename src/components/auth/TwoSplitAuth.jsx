@@ -7,6 +7,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { SEED_PROFILES } from '../../lib/initialData';
 import { signInWithGoogleRole, isFirebaseConfigured } from '../../lib/firebase';
+import LiquidMetalButton from '../ui/liquid-metal-button';
 
 export default function TwoSplitAuth() {
   const { authUser, logout, login, navigateTo, switchProfile, impactStats, showAuthAlert } = useApp();
@@ -328,12 +329,15 @@ export default function TwoSplitAuth() {
                       <option value="household">Household</option>
                     </select>
                   </div>
-                  <button
+                  <LiquidMetalButton
                     type="submit"
-                    className="w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
+                    className="w-full"
+                    ariaLabel="Enter Donor Dashboard"
                   >
-                    Enter Donor Dashboard <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
+                    <span className="flex items-center justify-center gap-1.5">
+                      Enter Donor Dashboard <ArrowRight className="w-3.5 h-3.5" />
+                    </span>
+                  </LiquidMetalButton>
                 </form>
               )}
             </div>
@@ -475,12 +479,15 @@ export default function TwoSplitAuth() {
                       <option value="volunteer">Volunteer Network</option>
                     </select>
                   </div>
-                  <button
+                  <LiquidMetalButton
                     type="submit"
-                    className="w-full py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
+                    className="w-full"
+                    ariaLabel="Enter Acceptor Feed"
                   >
-                    Enter Acceptor Feed <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
+                    <span className="flex items-center justify-center gap-1.5">
+                      Enter Acceptor Feed <ArrowRight className="w-3.5 h-3.5" />
+                    </span>
+                  </LiquidMetalButton>
                 </form>
               )}
             </div>

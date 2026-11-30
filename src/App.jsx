@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from './context/AppContext';
+import RasoiLinkHero from './components/RasoiLinkHero';
 import Navbar from './components/common/Navbar';
 import AuthToast from './components/common/AuthToast';
 import TwoSplitAuth from './components/auth/TwoSplitAuth';
@@ -10,6 +11,24 @@ import { ShieldCheck, Sparkles } from 'lucide-react';
 
 function AppContent() {
   const { authUser, currentView, selectedDonationId, navigateTo } = useApp();
+
+  useEffect(() => {
+    const addRipple = (event) => {
+      const button = event.target.closest('button');
+      if (!button || button.disabled) return;
+
+      const rect = button.getBoundingClientRect();
+      const ripple = document.createElement('span');
+      ripple.className = 'app-button-ripple';
+      ripple.style.left = `${event.clientX - rect.left}px`;
+      ripple.style.top = `${event.clientY - rect.top}px`;
+      button.appendChild(ripple);
+      ripple.addEventListener('animationend', () => ripple.remove(), { once: true });
+    };
+
+    document.addEventListener('pointerdown', addRipple);
+    return () => document.removeEventListener('pointerdown', addRipple);
+  }, []);
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800 antialiased selection:bg-emerald-100 selection:text-emerald-950">
@@ -70,5 +89,11 @@ function AppContent() {
 }
 
 export default function App() {
+  const [hasEnteredApp, setHasEnteredApp] = useState(false);
+
+  if (!hasEnteredApp) {
+    return <RasoiLinkHero onEnterApp={() => setHasEnteredApp(true)} />;
+  }
+
   return <AppContent />;
 }
