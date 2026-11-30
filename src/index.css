@@ -1108,39 +1108,6 @@ body {
   line-height: 1.625;
 }
 
-.role-login-metrics {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin: -10px 0 24px;
-}
-
-.role-login-metric {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 2px;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: #f8fafc;
-  padding: 8px 10px;
-}
-
-.role-login-metric__value {
-  color: #0f172a;
-  font-family: "Inter", sans-serif;
-  font-size: 16px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-}
-
-.role-login-metric__label {
-  color: #475569;
-  font-size: 11px;
-  line-height: 1.35;
-}
-
 .role-login-options {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1153,49 +1120,8 @@ body {
   background: transparent;
 }
 
-.role-login-card__intro {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.role-login-card__icon {
-  display: grid;
-  width: 42px;
-  height: 42px;
-  flex: 0 0 auto;
-  place-items: center;
-  border-radius: 10px;
-}
-
-.role-login-card__icon--donor {
-  background: #fff7ed;
-  color: #c2410c;
-}
-
-.role-login-card__icon--acceptor {
-  background: #f5f3ff;
-  color: #7c3aed;
-}
-
-.role-login-card__intro h2 {
-  margin: 0;
-  color: #0f172a;
-  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.role-login-card__intro p {
-  margin: 2px 0 0;
-  color: #475569;
-  font-size: 14px;
-  line-height: 1.4;
-}
-
 .role-login-primary-action {
-  margin-top: 22px;
+  margin-top: 0;
 }
 
 .role-login-google,

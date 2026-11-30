@@ -26,7 +26,7 @@ function UnderlineField({ label, type = 'text', value, onChange, required = fals
  * @param {{ role?: 'donor' | 'acceptor' | null }} props
  */
 export default function TwoSplitAuth({ role = null } = {}) {
-  const { authUser, logout, login, navigateTo, switchProfile, showAuthAlert, impactStats } = useApp();
+  const { authUser, logout, login, navigateTo, switchProfile, showAuthAlert } = useApp();
 
   const [donorForm, setDonorForm] = useState({
     name: '',
@@ -175,39 +175,12 @@ export default function TwoSplitAuth({ role = null } = {}) {
         <p>Choose how you’d like to continue.</p>
       </div>
 
-      <div className="role-login-metrics" aria-label="RasoiLink community impact">
-        <div className="role-login-metric">
-          <span className="role-login-metric__value tabular-nums">{impactStats.wasteAvoidedKg.toFixed(1)}</span>
-          <span className="role-login-metric__label">kg rescued</span>
-        </div>
-        <div className="role-login-metric">
-          <span className="role-login-metric__value tabular-nums">{impactStats.mealsServed.toLocaleString()}</span>
-          <span className="role-login-metric__label">meals served</span>
-        </div>
-        <div className="role-login-metric">
-          <span className="role-login-metric__value tabular-nums">{impactStats.verifiedDeliveries.toLocaleString()}</span>
-          <span className="role-login-metric__label">
-            verified {impactStats.verifiedDeliveries === 1 ? 'loop' : 'loops'}
-          </span>
-        </div>
-      </div>
-
       <div className={`role-login-options ${role ? 'role-login-options--single' : ''}`}>
         
         {/* LEFT CARD: DONOR PORTAL */}
         {(!role || role === 'donor') && (
         <div className="role-login-card">
           <div>
-            <div className="role-login-card__intro">
-              <span className="role-login-card__icon role-login-card__icon--donor">
-                <Utensils aria-hidden="true" size={18} />
-              </span>
-              <div>
-                <h2>Donor kitchen</h2>
-                <p>Share surplus food from your kitchen.</p>
-              </div>
-            </div>
-
             {/* GOOGLE SIGN-IN FOR DONOR */}
             <div className="role-login-primary-action">
               <button
@@ -323,16 +296,6 @@ export default function TwoSplitAuth({ role = null } = {}) {
         {(!role || role === 'acceptor') && (
         <div className="role-login-card">
           <div>
-            <div className="role-login-card__intro">
-              <span className="role-login-card__icon role-login-card__icon--acceptor">
-                <HeartHandshake aria-hidden="true" size={18} />
-              </span>
-              <div>
-                <h2>Community partner</h2>
-                <p>Find nearby food for your community.</p>
-              </div>
-            </div>
-
             {/* GOOGLE SIGN-IN FOR ACCEPTOR */}
             <div className="role-login-primary-action">
               <button
