@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { 
   PlusCircle, Utensils, Clock, CheckCircle2, PackageCheck, AlertTriangle, 
-  MapPin, Flame, Users, Building2, ChevronRight, Phone
+  MapPin, Flame, Users, Building2, ChevronDown, Phone
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import PostFoodForm from './PostFoodForm';
 import IncomingRequestCard from './IncomingRequestCard';
@@ -11,6 +12,7 @@ export default function DonorDashboard() {
   const { authUser, donations, impactStats, isSharedDataEnabled } = useApp();
   const [showPostForm, setShowPostForm] = useState(false);
   const [activeFilter, setActiveFilter] = useState('all');
+  const [showListings, setShowListings] = useState(true);
 
   // STRICT DATA ISOLATION: The Donor ONLY sees their own posted donations (donor_id === authUser.id)
   const myDonations = donations.filter(
@@ -45,6 +47,16 @@ export default function DonorDashboard() {
     }
   };
 
+  const filteredListings = getFilteredList();
+  const openPostForm = () => {
+    setShowPostForm(true);
+    setShowListings(false);
+  };
+  const closePostForm = () => {
+    setShowPostForm(false);
+    setShowListings(true);
+  };
+
   return (
     <div className="dashboard-page glassy-dashboard glassy-dashboard--donor min-h-screen bg-[#F8FAFC] py-5 px-4 sm:px-6 lg:px-8">
       <div className="glassy-dashboard__stage max-w-7xl mx-auto space-y-5">
@@ -73,7 +85,7 @@ export default function DonorDashboard() {
           </div>
 
           <button
-            onClick={() => setShowPostForm(!showPostForm)}
+            onClick={() => (showPostForm ? closePostForm() : openPostForm())}
             className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shadow-sm shadow-amber-600/20 transition-all shrink-0"
           >
             <PlusCircle className="w-4 h-4" />
@@ -180,8 +192,8 @@ export default function DonorDashboard() {
         {showPostForm && (
           <div className="animate-fadeIn">
             <PostFoodForm 
-              onDone={() => setShowPostForm(false)} 
-              onCancel={() => setShowPostForm(false)} 
+              onDone={closePostForm}
+              onCancel={closePostForm}
             />
           </div>
         )}
@@ -221,7 +233,6 @@ export default function DonorDashboard() {
               <p className="text-[12px] text-slate-500">Follow each listing from pickup request to delivery confirmation.</p>
             </div>
 
-            {/* Filter Segmented Pills */}
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
               <button
                 onClick={() => setActiveFilter('all')}
@@ -274,33 +285,57 @@ export default function DonorDashboard() {
                 onClick={() => setActiveFilter('verified')}
                 className={`px-3 py-1 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                   activeFilter === 'verified'
-                    ? 'bg-teal-600 text-white shadow-2xs'
+                    ? 'bg-teal-600 text-white'
                     : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
                 }`}
               >
                 Completed ({verifiedListings.length})
               </button>
+
+              <button
+                type="button"
+                aria-label={showListings ? 'Hide listings' : 'Show listings'}
+                title={showListings ? 'Hide listings' : 'Show listings'}
+                aria-expanded={showListings}
+                onClick={() => setShowListings(visible => !visible)}
+                className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-100"
+              >
+                <ChevronDown className={`size-4 transition-transform duration-200 ${showListings ? 'rotate-180' : ''}`} />
+              </button>
             </div>
           </div>
 
           {/* Dense Cards Grid */}
-          {getFilteredList().length === 0 ? (
-            <div className="bg-white rounded-3xl border border-dashed border-slate-300 p-8 text-center space-y-2">
-              <div className="w-10 h-10 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
-                <Utensils className="w-5 h-5" />
-              </div>
-              <h3 className="text-sm font-semibold text-slate-700">No listings here yet</h3>
-              <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                Share available food and nearby community partners can request a pickup.
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              {getFilteredList().map(donation => (
-                <IncomingRequestCard key={donation.id} donation={donation} />
-              ))}
-            </div>
-          )}
+          <AnimatePresence initial={false}>
+            {showListings && !showPostForm && (
+              <motion.div
+                key="donor-listings"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.2 }}
+                className="overflow-hidden"
+              >
+                {filteredListings.length === 0 ? (
+                  <div className="bg-white rounded-3xl border border-dashed border-slate-300 p-8 text-center space-y-2">
+                    <div className="w-10 h-10 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+                      <Utensils className="w-5 h-5" />
+                    </div>
+                    <h3 className="text-sm font-semibold text-slate-700">No listings here yet</h3>
+                    <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                      Share available food and nearby community partners can request a pickup.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    {filteredListings.map(donation => (
+                      <IncomingRequestCard key={donation.id} donation={donation} />
+                    ))}
+                  </div>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
 
         </div>
 
