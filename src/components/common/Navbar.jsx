@@ -28,7 +28,7 @@ export default function Navbar() {
   const offsetHours = (virtualTimeOffset / (1000 * 60 * 60)).toFixed(1);
 
   return (
-    <header className="sticky top-0 z-40 h-[72px] bg-white/95 backdrop-blur-md border-b border-slate-200/90">
+    <header className="dashboard-nav sticky top-0 z-40 h-[72px] bg-white/95 backdrop-blur-md border-b border-slate-200/90">
       <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
         
         {/* Left: Brand Identity & Active Role Tab */}
