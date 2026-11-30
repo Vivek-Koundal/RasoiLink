@@ -1,20 +1,32 @@
 import React, { useState } from 'react';
-import { 
-  Utensils, HeartHandshake, ShieldCheck, MapPin, ArrowRight, 
-  Sparkles, Flame, Users, CheckCircle2, Clock, Navigation, Check,
-  LogOut, ArrowUpRight, Loader2, Zap, Shield, ChevronRight
+import {
+  Utensils, HeartHandshake, ArrowRight, LogOut, ArrowUpRight, Loader2, ChevronRight
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { SEED_PROFILES } from '../../lib/initialData';
 import { signInWithGoogleRole, isFirebaseConfigured } from '../../lib/firebase';
 import { isSupabaseConfigured } from '../../lib/supabase';
-import LiquidMetalButton from '../ui/liquid-metal-button';
+
+function UnderlineField({ label, type = 'text', value, onChange, required = false, placeholder }) {
+  return (
+    <label className="auth-underline-field">
+      <span>{label}</span>
+      <input
+        type={type}
+        required={required}
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+      />
+    </label>
+  );
+}
 
 /**
  * @param {{ role?: 'donor' | 'acceptor' | null }} props
  */
 export default function TwoSplitAuth({ role = null } = {}) {
-  const { authUser, logout, login, navigateTo, switchProfile, impactStats, showAuthAlert } = useApp();
+  const { authUser, logout, login, navigateTo, switchProfile, showAuthAlert, impactStats } = useApp();
 
   const [donorForm, setDonorForm] = useState({
     name: '',
@@ -107,7 +119,7 @@ export default function TwoSplitAuth({ role = null } = {}) {
   };
 
   return (
-    <div className="min-h-[calc(100vh-64px)] bg-[#F8FAFC] py-6 px-4 sm:px-6 lg:px-8 flex flex-col justify-center">
+    <div className="role-login-content">
       
       {/* ACTIVE LOGGED-IN SESSION BANNER */}
       {authUser && (
@@ -155,94 +167,57 @@ export default function TwoSplitAuth({ role = null } = {}) {
         </div>
       )}
 
-      {/* TOP HERO STRIP */}
-      <div className="max-w-4xl mx-auto w-full text-center mb-6">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-900 border border-emerald-200 text-xs font-extrabold mb-2.5 shadow-2xs">
-          <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-          <span>MoFPI Problem Statement 06 • Real-Time Surplus Food Matching</span>
-        </div>
-
-        <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
-          Zero Food Waste. Zero Landfills. <br className="hidden sm:inline" />
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-500">
-            Direct to Community Kitchens.
-          </span>
-        </h1>
-
-        <p className="mt-2 text-xs sm:text-sm text-slate-600 max-w-xl mx-auto leading-relaxed">
-          Algorithmic 5-stage handshake connecting commercial kitchens with verified nearby NGOs before good food spoils.
+      <div className="role-login-heading">
+        <p className="role-login-heading__eyebrow">
+          {role === 'donor' ? 'Donor kitchen access' : 'Acceptor / NGO access'}
         </p>
+        <h1>{role === 'donor' ? 'Welcome, donor.' : 'Welcome, community partner.'}</h1>
+        <p>Choose how you’d like to continue.</p>
+      </div>
 
-        {/* 3 Live Metric Badges */}
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-          <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-            <Flame className="w-4 h-4 text-amber-600" />
-            <div className="text-left text-xs">
-              <span className="font-extrabold text-slate-900 font-mono">{impactStats.wasteAvoidedKg.toFixed(1)}</span>
-              <span className="text-slate-500 font-medium ml-1">kg rescued</span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-            <Users className="w-4 h-4 text-emerald-600" />
-            <div className="text-left text-xs">
-              <span className="font-extrabold text-slate-900 font-mono">{impactStats.mealsServed}</span>
-              <span className="text-slate-500 font-medium ml-1">meals served</span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-            <CheckCircle2 className="w-4 h-4 text-teal-600" />
-            <div className="text-left text-xs">
-              <span className="font-extrabold text-slate-900 font-mono">{impactStats.verifiedDeliveries}</span>
-              <span className="text-slate-500 font-medium ml-1">verified loops</span>
-            </div>
-          </div>
+      <div className="role-login-metrics" aria-label="RasoiLink community impact">
+        <div className="role-login-metric">
+          <span className="role-login-metric__value tabular-nums">{impactStats.wasteAvoidedKg.toFixed(1)}</span>
+          <span className="role-login-metric__label">kg rescued</span>
+        </div>
+        <div className="role-login-metric">
+          <span className="role-login-metric__value tabular-nums">{impactStats.mealsServed.toLocaleString()}</span>
+          <span className="role-login-metric__label">meals served</span>
+        </div>
+        <div className="role-login-metric">
+          <span className="role-login-metric__value tabular-nums">{impactStats.verifiedDeliveries.toLocaleString()}</span>
+          <span className="role-login-metric__label">
+            verified {impactStats.verifiedDeliveries === 1 ? 'loop' : 'loops'}
+          </span>
         </div>
       </div>
 
-      {/* 2-SPLIT PORTAL CARDS (Linear / Stripe Polish) */}
-      <div className={`mx-auto w-full grid grid-cols-1 gap-5 items-stretch ${
-        role ? 'max-w-xl' : 'max-w-5xl md:grid-cols-2'
-      }`}>
+      <div className={`role-login-options ${role ? 'role-login-options--single' : ''}`}>
         
         {/* LEFT CARD: DONOR PORTAL */}
         {(!role || role === 'donor') && (
-        <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm hover:shadow-md p-5 sm:p-6 flex flex-col justify-between transition-all">
+        <div className="role-login-card">
           <div>
-            <div className="flex items-center justify-between mb-3">
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300">
-                Food Providers
+            <div className="role-login-card__intro">
+              <span className="role-login-card__icon role-login-card__icon--donor">
+                <Utensils aria-hidden="true" size={18} />
               </span>
-              <span className="text-xs font-semibold text-slate-500 flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5 text-amber-600" /> LPU / Phagwara Kitchens
-              </span>
-            </div>
-
-            <div className="flex items-center gap-3 mb-2.5">
-              <div className="w-11 h-11 rounded-2xl bg-amber-600 text-white flex items-center justify-center shadow-md shadow-amber-600/20 shrink-0">
-                <Utensils className="w-5 h-5" />
-              </div>
               <div>
-                <h2 className="text-lg font-extrabold text-slate-900">Donor Kitchen Portal</h2>
-                <p className="text-xs font-semibold text-amber-700">"Have Surplus Food? Post & Prevent Waste"</p>
+                <h2>Donor kitchen</h2>
+                <p>Share surplus food from your kitchen.</p>
               </div>
             </div>
-
-            <p className="text-xs text-slate-600 leading-relaxed mb-4">
-              For restaurants, hostels, and caterers. Broadcast extra trays in 30s with FSSAI thermal storage advice and verified 48h distribution photos.
-            </p>
 
             {/* GOOGLE SIGN-IN FOR DONOR */}
-            <div className="mb-3">
+            <div className="role-login-primary-action">
               <button
                 type="button"
                 onClick={() => handleGoogleLogin('donor')}
                 disabled={isGoogleLoadingDonor}
-                className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 hover:border-slate-400 text-slate-800 text-xs font-bold shadow-2xs transition-all flex items-center justify-center gap-2.5 group"
+                className="role-login-google"
               >
                 {isGoogleLoadingDonor ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-amber-600" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
                   <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -255,46 +230,37 @@ export default function TwoSplitAuth({ role = null } = {}) {
               </button>
             </div>
 
-            <div className="relative flex py-1 items-center mb-3">
-              <div className="flex-grow border-t border-slate-200"></div>
-              <span className="flex-shrink mx-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider">or instant demo</span>
-              <div className="flex-grow border-t border-slate-200"></div>
+            <div className="role-login-divider">
+              <span>Or instant demo</span>
             </div>
 
-            {/* Instant Demo Donor Logins */}
-            <div className="space-y-2 mb-3">
+            <div className="role-login-demo-list">
               <button
                 type="button"
                 onClick={() => switchProfile(donorDemo1)}
-                className="w-full text-left p-2.5 rounded-xl bg-slate-50 hover:bg-amber-50/60 border border-slate-200 hover:border-amber-300 transition-all flex items-center justify-between group"
+                className="role-login-demo"
               >
                 <div>
-                  <div className="text-xs font-bold text-slate-900 group-hover:text-amber-800 flex items-center gap-1.5">
+                  <div className="role-login-demo__name">
                     Haveli Heritage Restaurant
-                    <span className="text-[10px] font-mono text-slate-500 font-normal">({donorDemo1?.phone})</span>
                   </div>
-                  <div className="text-[11px] text-slate-500">
-                    Banquet surplus • GT Road, Phagwara
-                  </div>
+                  <div className="role-login-demo__description">Restaurant kitchen · Phagwara</div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-amber-600 transition-transform" />
+                <ChevronRight aria-hidden="true" size={17} />
               </button>
 
               <button
                 type="button"
                 onClick={() => switchProfile(donorDemo2)}
-                className="w-full text-left p-2.5 rounded-xl bg-slate-50 hover:bg-amber-50/60 border border-slate-200 hover:border-amber-300 transition-all flex items-center justify-between group"
+                className="role-login-demo"
               >
                 <div>
-                  <div className="text-xs font-bold text-slate-900 group-hover:text-amber-800 flex items-center gap-1.5">
+                  <div className="role-login-demo__name">
                     LPU Central Hostel Mess BH-4
-                    <span className="text-[10px] font-mono text-slate-500 font-normal">({donorDemo2?.phone})</span>
                   </div>
-                  <div className="text-[11px] text-slate-500">
-                    Hostel dinner surplus • LPU Campus, Phagwara
-                  </div>
+                  <div className="role-login-demo__description">Hostel kitchen · LPU campus</div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-amber-600 transition-transform" />
+                <ChevronRight aria-hidden="true" size={17} />
               </button>
             </div>
 
@@ -303,107 +269,80 @@ export default function TwoSplitAuth({ role = null } = {}) {
               <button
                 type="button"
                 onClick={() => setShowCustomDonor(!showCustomDonor)}
-                className="text-xs font-bold text-slate-500 hover:text-amber-800 underline decoration-slate-300 transition-colors"
+                className="role-login-custom-toggle"
               >
-                {showCustomDonor ? '− Hide Custom Kitchen Form' : '+ Or Custom Kitchen Sign-In'}
+                {showCustomDonor ? 'Hide kitchen details' : 'Use different kitchen details'}
               </button>
 
               {showCustomDonor && (
-                <form onSubmit={handleCustomDonorLogin} className="mt-2.5 space-y-2 animate-fadeIn">
-                  <input
-                    type="text"
-                    placeholder="Restaurant or Kitchen Name"
+                <form onSubmit={handleCustomDonorLogin} className="role-login-custom-form">
+                  <UnderlineField
+                    label="Kitchen name"
+                    placeholder="Restaurant or kitchen"
                     value={donorForm.orgName}
                     onChange={e => setDonorForm({ ...donorForm, orgName: e.target.value })}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
-                  <input
+                  <UnderlineField
+                    label="Contact email"
                     type="email"
                     required={isSupabaseConfigured}
-                    placeholder="Contact Email (needed for shared listings)"
+                    placeholder="you@restaurant.com"
                     value={donorForm.email}
                     onChange={e => setDonorForm({ ...donorForm, email: e.target.value })}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      type="text"
-                      placeholder="Contact Person"
-                      value={donorForm.name}
-                      onChange={e => setDonorForm({ ...donorForm, name: e.target.value })}
-                      className="text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                    />
+                  <UnderlineField
+                    label="Contact person"
+                    placeholder="Your name"
+                    value={donorForm.name}
+                    onChange={e => setDonorForm({ ...donorForm, name: e.target.value })}
+                  />
+                  <label className="auth-underline-field">
+                    <span>Kitchen type</span>
                     <select
                       value={donorForm.orgType}
                       onChange={e => setDonorForm({ ...donorForm, orgType: e.target.value })}
-                      className="text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white"
                     >
                       <option value="restaurant">Restaurant / Dhaba</option>
                       <option value="hostel">Hostel / Mess</option>
-                      <option value="caterer">Caterer / Palace</option>
+                      <option value="caterer">Caterer / Banquet</option>
                       <option value="household">Household</option>
                     </select>
-                  </div>
-                  <LiquidMetalButton
-                    type="submit"
-                    className="w-full"
-                    ariaLabel="Enter Donor Dashboard"
-                  >
-                    <span className="flex items-center justify-center gap-1.5">
-                      Enter Donor Dashboard <ArrowRight className="w-3.5 h-3.5" />
-                    </span>
-                  </LiquidMetalButton>
+                  </label>
+                  <button type="submit" className="role-login-submit">
+                    Continue as donor <ArrowRight aria-hidden="true" size={16} />
+                  </button>
                 </form>
               )}
             </div>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-            <span className="flex items-center gap-1 text-emerald-700 font-bold">
-              <ShieldCheck className="w-3.5 h-3.5" /> 1-Hour Anti-Hoarding Lock
-            </span>
-            <span>MoFPI Zero Waste</span>
-          </div>
         </div>
         )}
 
         {/* RIGHT CARD: ACCEPTOR / NGO PORTAL */}
         {(!role || role === 'acceptor') && (
-        <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm hover:shadow-md p-5 sm:p-6 flex flex-col justify-between transition-all">
+        <div className="role-login-card">
           <div>
-            <div className="flex items-center justify-between mb-3">
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-emerald-100 text-emerald-900 border border-emerald-300">
-                Redistributors & NGOs
+            <div className="role-login-card__intro">
+              <span className="role-login-card__icon role-login-card__icon--acceptor">
+                <HeartHandshake aria-hidden="true" size={18} />
               </span>
-              <span className="text-xs font-semibold text-slate-500 flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5 text-emerald-600" /> Punjab Seva Network
-              </span>
-            </div>
-
-            <div className="flex items-center gap-3 mb-2.5">
-              <div className="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-md shadow-emerald-600/20 shrink-0">
-                <HeartHandshake className="w-5 h-5" />
-              </div>
               <div>
-                <h2 className="text-lg font-extrabold text-slate-900">Acceptor / NGO Portal</h2>
-                <p className="text-xs font-semibold text-emerald-700">"Need Food? Locate & Redistribute Rapidly"</p>
+                <h2>Community partner</h2>
+                <p>Find nearby food for your community.</p>
               </div>
             </div>
-
-            <p className="text-xs text-slate-600 leading-relaxed mb-4">
-              For verified NGOs, shelters, and youth volunteers. Find nearby surplus food sorted by live Haversine distance with free turn-by-turn OSRM routes.
-            </p>
 
             {/* GOOGLE SIGN-IN FOR ACCEPTOR */}
-            <div className="mb-3">
+            <div className="role-login-primary-action">
               <button
                 type="button"
                 onClick={() => handleGoogleLogin('acceptor')}
                 disabled={isGoogleLoadingAcceptor}
-                className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 hover:border-slate-400 text-slate-800 text-xs font-bold shadow-2xs transition-all flex items-center justify-center gap-2.5 group"
+                className="role-login-google"
               >
                 {isGoogleLoadingAcceptor ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
                   <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -416,46 +355,37 @@ export default function TwoSplitAuth({ role = null } = {}) {
               </button>
             </div>
 
-            <div className="relative flex py-1 items-center mb-3">
-              <div className="flex-grow border-t border-slate-200"></div>
-              <span className="flex-shrink mx-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider">or instant demo</span>
-              <div className="flex-grow border-t border-slate-200"></div>
+            <div className="role-login-divider">
+              <span>Or instant demo</span>
             </div>
 
-            {/* Instant Demo Acceptor Logins */}
-            <div className="space-y-2 mb-3">
+            <div className="role-login-demo-list">
               <button
                 type="button"
                 onClick={() => switchProfile(acceptorDemo1)}
-                className="w-full text-left p-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50/60 border border-slate-200 hover:border-emerald-300 transition-all flex items-center justify-between group"
+                className="role-login-demo"
               >
                 <div>
-                  <div className="text-xs font-bold text-slate-900 group-hover:text-emerald-800 flex items-center gap-1.5">
+                  <div className="role-login-demo__name">
                     Goonj Seva Mission NGO
-                    <span className="text-[10px] font-mono text-slate-500 font-normal">({acceptorDemo1?.phone})</span>
                   </div>
-                  <div className="text-[11px] text-slate-500">
-                    Verified NGO • Model Town, Phagwara (Cap: 250 meals/day)
-                  </div>
+                  <div className="role-login-demo__description">Community organization · Phagwara</div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 transition-transform" />
+                <ChevronRight aria-hidden="true" size={17} />
               </button>
 
               <button
                 type="button"
                 onClick={() => switchProfile(acceptorDemo2)}
-                className="w-full text-left p-2.5 rounded-xl bg-slate-50 hover:bg-emerald-50/60 border border-slate-200 hover:border-emerald-300 transition-all flex items-center justify-between group"
+                className="role-login-demo"
               >
                 <div>
-                  <div className="text-xs font-bold text-slate-900 group-hover:text-emerald-800 flex items-center gap-1.5">
+                  <div className="role-login-demo__name">
                     Robin Hood Army Phagwara Chapter
-                    <span className="text-[10px] font-mono text-slate-500 font-normal">({acceptorDemo2?.phone})</span>
                   </div>
-                  <div className="text-[11px] text-slate-500">
-                    Youth volunteer network • Town Hall, Phagwara
-                  </div>
+                  <div className="role-login-demo__description">Volunteer network · Phagwara</div>
                 </div>
-                <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-emerald-600 transition-transform" />
+                <ChevronRight aria-hidden="true" size={17} />
               </button>
             </div>
 
@@ -464,66 +394,52 @@ export default function TwoSplitAuth({ role = null } = {}) {
               <button
                 type="button"
                 onClick={() => setShowCustomAcceptor(!showCustomAcceptor)}
-                className="text-xs font-bold text-slate-500 hover:text-emerald-800 underline decoration-slate-300 transition-colors"
+                className="role-login-custom-toggle"
               >
-                {showCustomAcceptor ? '− Hide Custom NGO Form' : '+ Or Custom NGO / Shelter Sign-In'}
+                {showCustomAcceptor ? 'Hide organization details' : 'Use different organization details'}
               </button>
 
               {showCustomAcceptor && (
-                <form onSubmit={handleCustomAcceptorLogin} className="mt-2.5 space-y-2 animate-fadeIn">
-                  <input
-                    type="text"
-                    placeholder="NGO or Organization Name"
+                <form onSubmit={handleCustomAcceptorLogin} className="role-login-custom-form">
+                  <UnderlineField
+                    label="Organization name"
+                    placeholder="NGO or shelter"
                     value={acceptorForm.orgName}
                     onChange={e => setAcceptorForm({ ...acceptorForm, orgName: e.target.value })}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
-                  <input
+                  <UnderlineField
+                    label="Contact email"
                     type="email"
                     required={isSupabaseConfigured}
-                    placeholder="Organization Email (needed for shared pickups)"
+                    placeholder="you@organization.org"
                     value={acceptorForm.email}
                     onChange={e => setAcceptorForm({ ...acceptorForm, email: e.target.value })}
-                    className="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      type="text"
-                      placeholder="Coordinator Name"
-                      value={acceptorForm.name}
-                      onChange={e => setAcceptorForm({ ...acceptorForm, name: e.target.value })}
-                      className="text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                    />
+                  <UnderlineField
+                    label="Coordinator name"
+                    placeholder="Your name"
+                    value={acceptorForm.name}
+                    onChange={e => setAcceptorForm({ ...acceptorForm, name: e.target.value })}
+                  />
+                  <label className="auth-underline-field">
+                    <span>Organization type</span>
                     <select
                       value={acceptorForm.orgType}
                       onChange={e => setAcceptorForm({ ...acceptorForm, orgType: e.target.value })}
-                      className="text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
                     >
                       <option value="ngo">Registered NGO</option>
                       <option value="shelter">Shelter / Rain Basera</option>
                       <option value="volunteer">Volunteer Network</option>
                     </select>
-                  </div>
-                  <LiquidMetalButton
-                    type="submit"
-                    className="w-full"
-                    ariaLabel="Enter Acceptor Feed"
-                  >
-                    <span className="flex items-center justify-center gap-1.5">
-                      Enter Acceptor Feed <ArrowRight className="w-3.5 h-3.5" />
-                    </span>
-                  </LiquidMetalButton>
+                  </label>
+                  <button type="submit" className="role-login-submit">
+                    Continue as community partner <ArrowRight aria-hidden="true" size={16} />
+                  </button>
                 </form>
               )}
             </div>
           </div>
 
-          <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-            <span className="flex items-center gap-1 text-emerald-700 font-bold">
-              <CheckCircle2 className="w-3.5 h-3.5" /> 48-Hour Distribution Proofs
-            </span>
-            <span>Zero Maps API Cost</span>
-          </div>
         </div>
         )}
 

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { 
   Utensils, HeartHandshake, MapPin, 
   Flame, Users, CheckCircle2, RefreshCw, ChevronDown, LogOut, ArrowRight, 
-  Lock, Clock, FastForward, RotateCcw, X, Sparkles
+  Lock, Clock, FastForward, RotateCcw, X
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { SEED_PROFILES } from '../../lib/initialData';
@@ -35,7 +35,7 @@ export default function Navbar() {
   const offsetHours = (virtualTimeOffset / (1000 * 60 * 60)).toFixed(1);
 
   return (
-    <header className="sticky top-0 z-40 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-2xs">
+    <header className="sticky top-0 z-40 h-[72px] bg-white/95 backdrop-blur-md border-b border-slate-200/90">
       <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
         
         {/* Left: Brand Identity & Active Role Tab */}
@@ -44,7 +44,7 @@ export default function Navbar() {
             onClick={() => navigateTo('landing')}
             className="flex items-center gap-2.5 text-left group"
           >
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-800 via-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-md shadow-emerald-700/20 group-hover:scale-105 transition-transform">
+            <div className="w-9 h-9 rounded-xl bg-emerald-800 flex items-center justify-center text-white group-hover:bg-emerald-900 transition-colors">
               <Utensils className="w-4 h-4" />
             </div>
             <div>
@@ -53,7 +53,7 @@ export default function Navbar() {
                   Rasoi<span className="text-emerald-600">Link</span>
                 </span>
                 <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-300">
-                  MoFPI PS-06
+                  Food recovery
                 </span>
               </div>
             </div>
@@ -65,13 +65,13 @@ export default function Navbar() {
               {authUser.role === 'donor' && (
                 <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-50 text-amber-900 border border-amber-200 text-xs font-extrabold shadow-2xs">
                   <Utensils className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Donor Kitchen Portal</span>
+                  <span>Donor kitchen</span>
                 </div>
               )}
               {authUser.role === 'acceptor' && (
                 <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-50 text-emerald-900 border border-emerald-200 text-xs font-extrabold shadow-2xs">
                   <HeartHandshake className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Acceptor / NGO Feed</span>
+                  <span>Community partner</span>
                 </div>
               )}
             </div>
@@ -82,14 +82,14 @@ export default function Navbar() {
         <div className="hidden lg:flex items-center gap-3.5 bg-slate-50 border border-slate-200/80 px-3.5 py-1.5 rounded-full shadow-2xs">
           <div className="flex items-center gap-1.5 border-r border-slate-200 pr-3">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Live Impact</span>
+            <span className="text-[10px] font-semibold text-slate-500">Community impact</span>
           </div>
 
           <div className="flex items-center gap-1.5" title="Total verified food waste diverted">
             <Flame className="w-3.5 h-3.5 text-amber-600" />
             <div className="text-xs">
-              <span className="font-extrabold text-slate-900 font-mono">{impactStats.wasteAvoidedKg.toFixed(1)}</span>
-              <span className="text-[10px] font-medium text-slate-500 ml-0.5">kg rescued</span>
+              <span className="font-semibold text-slate-900 tabular-nums">{impactStats.wasteAvoidedKg.toFixed(1)}</span>
+              <span className="text-[10px] font-medium text-slate-500 ml-0.5">kg shared</span>
             </div>
           </div>
 
@@ -98,8 +98,8 @@ export default function Navbar() {
           <div className="flex items-center gap-1.5" title="Total community meals served">
             <Users className="w-3.5 h-3.5 text-emerald-600" />
             <div className="text-xs">
-              <span className="font-extrabold text-slate-900 font-mono">{impactStats.mealsServed}</span>
-              <span className="text-[10px] font-medium text-slate-500 ml-0.5">meals</span>
+              <span className="font-semibold text-slate-900 tabular-nums">{impactStats.mealsServed}</span>
+              <span className="text-[10px] font-medium text-slate-500 ml-0.5">meals delivered</span>
             </div>
           </div>
 
@@ -108,8 +108,8 @@ export default function Navbar() {
           <div className="flex items-center gap-1.5" title="Closed-loop verified deliveries">
             <CheckCircle2 className="w-3.5 h-3.5 text-teal-600" />
             <div className="text-xs">
-              <span className="font-extrabold text-slate-900 font-mono">{impactStats.verifiedDeliveries}</span>
-              <span className="text-[10px] font-medium text-slate-500 ml-0.5">closed loops</span>
+              <span className="font-semibold text-slate-900 tabular-nums">{impactStats.verifiedDeliveries}</span>
+              <span className="text-[10px] font-medium text-slate-500 ml-0.5">deliveries</span>
             </div>
           </div>
         </div>
@@ -126,10 +126,10 @@ export default function Navbar() {
                   ? 'bg-amber-600 text-white border-amber-500'
                   : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
               }`}
-              title="Hackathon Demo Time Machine: Fast-forward virtual time"
+              title="Test pickup and distribution deadlines"
             >
               <Clock className={`w-3.5 h-3.5 ${virtualTimeOffset > 0 ? 'text-white' : 'text-amber-600'}`} />
-              <span className="hidden sm:inline">Demo Clock</span>
+              <span className="hidden sm:inline">Test clock</span>
               {virtualTimeOffset > 0 ? (
                 <span className="text-[10px] font-mono font-extrabold bg-white text-amber-800 px-1.5 py-0.2 rounded">
                   +{offsetHours}h
@@ -150,7 +150,7 @@ export default function Navbar() {
                       <FastForward className="w-4 h-4" />
                     </span>
                     <div>
-                      <h4 className="text-xs font-bold text-slate-100">Hackathon Time Machine</h4>
+                      <h4 className="text-xs font-bold text-slate-100">Test deadlines</h4>
                       <p className="text-[10px] font-mono text-slate-400">Simulated: {formattedTime}</p>
                     </div>
                   </div>
@@ -163,7 +163,7 @@ export default function Navbar() {
                 </div>
 
                 <p className="text-[11px] text-slate-300 leading-relaxed mb-3">
-                  Fast-forward time to test 1-hour handshake expiration and 48h proof upload timers:
+                  Move time forward to test pickup requests and delivery deadlines:
                 </p>
 
                 <div className="grid grid-cols-2 gap-2 mb-2.5">
@@ -241,7 +241,7 @@ export default function Navbar() {
                     {authUser.organization_name}
                   </div>
                   <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    {authUser.role === 'donor' ? 'Donor Kitchen' : 'Acceptor NGO'}
+                    {authUser.role === 'donor' ? 'Donor kitchen' : 'Community partner'}
                   </div>
                 </div>
                 <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
@@ -252,7 +252,7 @@ export default function Navbar() {
                 <div className="absolute right-0 mt-2 w-72 bg-white rounded-3xl shadow-xl border border-slate-200 py-2.5 z-50 animate-fadeIn">
                   <div className="px-4 py-2 border-b border-slate-100">
                     <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
-                      Currently Authenticated As:
+                      Signed in as
                     </p>
                     <p className="text-xs font-extrabold text-slate-900 truncate mt-0.5">
                       {authUser.organization_name}
@@ -265,7 +265,7 @@ export default function Navbar() {
                         ? 'bg-amber-100 text-amber-900 border border-amber-200'
                         : 'bg-emerald-100 text-emerald-900 border border-emerald-200'
                     }`}>
-                      {authUser.role === 'donor' ? 'Donor Portal Active' : 'Acceptor Portal Active'}
+                      {authUser.role === 'donor' ? 'Donor kitchen' : 'Community partner'}
                     </span>
                   </div>
 

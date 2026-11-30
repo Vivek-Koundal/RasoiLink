@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { 
   Clock, Phone, CheckCircle2, PackageCheck, AlertTriangle, 
-  MapPin, ShieldCheck, User, Building2, Eye, Navigation
+  MapPin, ShieldCheck, User, Building2, Eye, Navigation, Flame, Package, Snowflake
 } from 'lucide-react';
 import TimerBadge from '../common/TimerBadge';
 import { useApp } from '../../context/AppContext';
@@ -45,13 +45,14 @@ export default function IncomingRequestCard({ donation }) {
   // Derive quick AI Storage Tag
   const getAiStorageTag = () => {
     const cat = donation.category;
-    if (cat === 'Cooked Meal') return { label: 'Hot Box >60°C / Chill 4°C', icon: '🔥', color: 'bg-amber-50 text-amber-900 border-amber-300' };
-    if (cat === 'Bakery') return { label: 'Dry Airtight Pantry', icon: '🥖', color: 'bg-orange-50 text-orange-900 border-orange-300' };
-    if (cat === 'Raw Ingredients') return { label: 'Cool Perishable (8-12°C)', icon: '❄️', color: 'bg-blue-50 text-blue-900 border-blue-300' };
-    return { label: 'Ambient Sealed Shelf', icon: '📦', color: 'bg-slate-50 text-slate-800 border-slate-300' };
+    if (cat === 'Cooked Meal') return { label: 'Hot Box >60°C / Chill 4°C', icon: Flame, color: 'bg-amber-50 text-amber-900 border-amber-300' };
+    if (cat === 'Bakery') return { label: 'Dry Airtight Pantry', icon: Package, color: 'bg-orange-50 text-orange-900 border-orange-300' };
+    if (cat === 'Raw Ingredients') return { label: 'Cool Perishable (8-12°C)', icon: Snowflake, color: 'bg-blue-50 text-blue-900 border-blue-300' };
+    return { label: 'Ambient Sealed Shelf', icon: Package, color: 'bg-slate-50 text-slate-800 border-slate-300' };
   };
 
   const aiTag = getAiStorageTag();
+  const StorageIcon = aiTag.icon;
 
   // 5-Stage Stepper mapping
   const stages = [
@@ -148,13 +149,13 @@ export default function IncomingRequestCard({ donation }) {
           </div>
 
           <div className={`border rounded-xl px-2 py-1 flex items-center justify-center gap-1 text-[10px] font-extrabold truncate ${aiTag.color}`}>
-            <span>{aiTag.icon}</span>
+            <StorageIcon aria-hidden="true" className="w-3 h-3 shrink-0" />
             <span className="truncate">{aiTag.label}</span>
           </div>
 
           <div className="bg-emerald-50 border border-emerald-200/80 text-emerald-800 rounded-xl px-2 py-1 flex items-center justify-center gap-1 text-[10px] font-bold">
             <Building2 className="w-3 h-3 text-emerald-600 shrink-0" />
-            <span>{nearbyNgosCount} NGOs in 6km</span>
+            <span>{nearbyNgosCount} NGO{nearbyNgosCount === 1 ? '' : 's'} within 6 km</span>
           </div>
 
         </div>

@@ -7,28 +7,10 @@ import RoleLoginPage from './components/RoleLoginPage';
 import DonorDashboard from './components/donor/DonorDashboard';
 import AcceptorDashboard from './components/acceptor/AcceptorDashboard';
 import DonationDetailModal from './components/acceptor/DonationDetailModal';
-import { ShieldCheck, Sparkles } from 'lucide-react';
+import { MapPin, ShieldCheck } from 'lucide-react';
 
 function AppContent() {
   const { authUser, currentView, selectedDonationId, navigateTo } = useApp();
-
-  useEffect(() => {
-    const addRipple = (event) => {
-      const button = event.target.closest('button');
-      if (!button || button.disabled) return;
-
-      const rect = button.getBoundingClientRect();
-      const ripple = document.createElement('span');
-      ripple.className = 'app-button-ripple';
-      ripple.style.left = `${event.clientX - rect.left}px`;
-      ripple.style.top = `${event.clientY - rect.top}px`;
-      button.appendChild(ripple);
-      ripple.addEventListener('animationend', () => ripple.remove(), { once: true });
-    };
-
-    document.addEventListener('pointerdown', addRipple);
-    return () => document.removeEventListener('pointerdown', addRipple);
-  }, []);
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800 antialiased selection:bg-emerald-100 selection:text-emerald-950">
@@ -63,7 +45,7 @@ function AppContent() {
           <div className="flex items-center gap-2">
             <span className="font-extrabold text-slate-200">RasoiLink</span>
             <span>—</span>
-            <span>Ministry of Food Processing Industries (MoFPI) Problem Statement 06</span>
+            <span>Built for MoFPI Problem Statement 06</span>
           </div>
 
           <div className="flex items-center gap-4 text-[11px]">
@@ -71,7 +53,7 @@ function AppContent() {
               <ShieldCheck className="w-3.5 h-3.5" /> FSSAI Food Safety Standards
             </span>
             <span className="flex items-center gap-1 text-amber-400">
-              <Sparkles className="w-3.5 h-3.5" /> Zero Google Maps API Fees (OSRM + OSM)
+              <MapPin className="w-3.5 h-3.5" /> OpenStreetMap routes
             </span>
           </div>
         </div>

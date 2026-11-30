@@ -33,7 +33,7 @@ export default function ImpactBanner() {
               </div>
               <div>
                 <div className="text-[10px] text-amber-200/80 uppercase font-medium">Waste Avoided</div>
-                <div className="text-sm font-extrabold text-white font-mono">
+                <div className="text-sm font-semibold text-white tabular-nums">
                   {impactStats.wasteAvoidedKg.toFixed(1)} <span className="text-xs font-normal text-amber-300">kg</span>
                 </div>
               </div>
@@ -46,7 +46,7 @@ export default function ImpactBanner() {
               </div>
               <div>
                 <div className="text-[10px] text-emerald-200/80 uppercase font-medium">Meals Served</div>
-                <div className="text-sm font-extrabold text-white font-mono">
+                <div className="text-sm font-semibold text-white tabular-nums">
                   {impactStats.mealsServed.toLocaleString()} <span className="text-xs font-normal text-emerald-300">servings</span>
                 </div>
               </div>
@@ -59,7 +59,7 @@ export default function ImpactBanner() {
               </div>
               <div>
                 <div className="text-[10px] text-teal-200/80 uppercase font-medium">Verified Handshakes</div>
-                <div className="text-sm font-extrabold text-white font-mono">
+                <div className="text-sm font-semibold text-white tabular-nums">
                   {impactStats.verifiedDeliveries} <span className="text-xs font-normal text-teal-300">closed loops</span>
                 </div>
               </div>

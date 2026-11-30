@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { 
   HeartHandshake, MapPin, Search, ArrowUpDown, 
-  Map as MapIcon, LayoutGrid, Sparkles, Clock, CheckCircle2, 
+  Map as MapIcon, LayoutGrid, Clock, CheckCircle2,
   PackageCheck, RefreshCw, Phone, Flame, Scale, AlertTriangle, ShieldCheck
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -122,8 +122,8 @@ export default function AcceptorDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] py-5 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto space-y-4">
+    <div className="dashboard-page min-h-screen bg-[#F8FAFC] py-5 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto space-y-5">
         
         {/* SLEEK SINGLE-LINE NGO SUB-HEADER BAR */}
         <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -165,7 +165,7 @@ export default function AcceptorDashboard() {
 
         {!isSharedDataEnabled && (
           <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-900">
-            Demo mode: listings are saved in this browser only. Configure Supabase to share updates across devices.
+            Shared listings are unavailable right now. Food posted here will not appear on other devices until Supabase is configured.
           </p>
         )}
 
@@ -180,7 +180,7 @@ export default function AcceptorDashboard() {
                   : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
               }`}
             >
-              Available Surplus ({availableDonations.length})
+              Available food ({availableDonations.length})
             </button>
 
             <button
@@ -191,7 +191,7 @@ export default function AcceptorDashboard() {
                   : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
               }`}
             >
-              Active Pickups ({myActivePickups.length})
+              My pickups ({myActivePickups.length})
               {myActivePickups.length > 0 && (
                 <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
               )}
@@ -205,7 +205,7 @@ export default function AcceptorDashboard() {
                   : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
               }`}
             >
-              My Completed ({myCompletedDistributions.length})
+              Completed ({myCompletedDistributions.length})
             </button>
           </div>
 
@@ -214,16 +214,16 @@ export default function AcceptorDashboard() {
             <div className="hidden sm:flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200">
               <button
                 onClick={() => setViewMode('split')}
-                title="Split Map and Cards View"
+                title="Map and list"
                 className={`px-2.5 py-1 rounded-lg text-xs font-bold ${
                   viewMode === 'split' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:text-slate-900'
                 }`}
               >
-                Split
+                Map + list
               </button>
               <button
                 onClick={() => setViewMode('cards')}
-                title="Cards Grid Only"
+                title="Cards only"
                 className={`px-2.5 py-1 rounded-lg text-xs font-bold ${
                   viewMode === 'cards' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:text-slate-900'
                 }`}
@@ -232,7 +232,7 @@ export default function AcceptorDashboard() {
               </button>
               <button
                 onClick={() => setViewMode('map')}
-                title="Full Screen Map"
+                title="Map only"
                 className={`px-2.5 py-1 rounded-lg text-xs font-bold ${
                   viewMode === 'map' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:text-slate-900'
                 }`}
@@ -257,7 +257,7 @@ export default function AcceptorDashboard() {
                 <div className="md:col-span-6 relative">
                   <input
                     type="text"
-                    placeholder="Search food item, kitchen, or location..."
+                    placeholder="Search food, donor, or location"
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
                     className="w-full text-xs pl-8 pr-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium"
@@ -272,7 +272,7 @@ export default function AcceptorDashboard() {
                     onChange={e => setSelectedCategory(e.target.value)}
                     className="w-full text-xs px-2.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white font-semibold"
                   >
-                    <option value="All">All Categories</option>
+                    <option value="All">All food types</option>
                     <option value="Cooked Meal">Cooked Meals</option>
                     <option value="Raw Ingredients">Raw Ingredients / Veg</option>
                     <option value="Bakery">Bakery & Breads</option>
@@ -284,7 +284,7 @@ export default function AcceptorDashboard() {
                 <div className="md:col-span-3 flex items-center justify-end">
                   <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-[11px] font-semibold">
                     <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse"></span>
-                    <span>GPS Active • Phagwara</span>
+                    <span>Near Phagwara</span>
                   </div>
                 </div>
               </div>
@@ -292,7 +292,7 @@ export default function AcceptorDashboard() {
               {/* Bottom Row: Clear Segmented Sort Buttons */}
               <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                  Sort Surplus By:
+                  Sort by
                 </span>
 
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -305,7 +305,7 @@ export default function AcceptorDashboard() {
                     }`}
                   >
                     <MapPin className="w-3 h-3 text-blue-400" />
-                    Nearest Distance
+                    Closest
                   </button>
 
                   <button
@@ -317,7 +317,7 @@ export default function AcceptorDashboard() {
                     }`}
                   >
                     <Clock className="w-3 h-3 text-rose-400" />
-                    Most Urgent
+                    Soonest to expire
                   </button>
 
                   <button
@@ -329,7 +329,7 @@ export default function AcceptorDashboard() {
                     }`}
                   >
                     <Scale className="w-3 h-3 text-amber-400" />
-                    Largest Quantity
+                    Most food
                   </button>
 
                   <button
@@ -340,8 +340,8 @@ export default function AcceptorDashboard() {
                         : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                     }`}
                   >
-                    <Sparkles className="w-3 h-3 text-yellow-400" />
-                    Smart Match
+                    <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+                    Best fit
                   </button>
                 </div>
               </div>
@@ -356,7 +356,7 @@ export default function AcceptorDashboard() {
                 <div className="lg:col-span-5 space-y-3 max-h-[700px] overflow-y-auto pr-1">
                   {processedAvailable.length === 0 ? (
                     <div className="bg-white p-8 rounded-2xl border border-dashed border-slate-300 text-center">
-                      <p className="text-xs font-bold text-slate-600">No surplus food listings match your filters</p>
+                      <p className="text-sm font-semibold text-slate-700">No available food matches these filters.</p>
                     </div>
                   ) : (
                     processedAvailable.map(donation => (
@@ -411,9 +411,9 @@ export default function AcceptorDashboard() {
           <div className="space-y-3">
             <div className="bg-amber-500/10 border border-amber-300 rounded-2xl p-3 flex items-center justify-between">
               <div>
-                <h3 className="text-xs sm:text-sm font-extrabold text-amber-950">Active Pickup State Machine & Handover</h3>
+                <h3 className="text-sm font-semibold text-amber-950">Your current pickups</h3>
                 <p className="text-[11px] text-amber-900">
-                  Follow the 5-stage lifecycle. Once handed over, your NGO has <strong>48 hours</strong> to submit proof of community distribution.
+                  After collection, upload proof of community distribution within <strong>48 hours</strong>.
                 </p>
               </div>
             </div>
@@ -421,9 +421,9 @@ export default function AcceptorDashboard() {
             {myActivePickups.length === 0 ? (
               <div className="bg-white rounded-3xl border border-dashed border-slate-300 p-8 text-center space-y-2">
                 <PackageCheck className="w-8 h-8 text-slate-300 mx-auto" />
-                <h4 className="text-xs font-bold text-slate-700">No active pickups for your NGO</h4>
+                <h4 className="text-sm font-semibold text-slate-700">You have no active pickups.</h4>
                 <p className="text-[11px] text-slate-500">
-                  Browse the Available Feed to request food from nearby donors!
+                  Browse available food to request a pickup from a nearby donor.
                 </p>
               </div>
             ) : (
@@ -451,7 +451,7 @@ export default function AcceptorDashboard() {
                     {donation.status === 'pending_donor_approval' && (
                       <div className="bg-amber-50 p-2.5 rounded-xl border border-amber-200 space-y-1.5">
                         <div className="text-[11px] font-bold text-amber-900">
-                          Awaiting Donor Confirmation (1-Hour Mutual Window)
+                          Waiting for donor confirmation
                         </div>
                         {donation.approval_deadline && (
                           <TimerBadge targetDate={donation.approval_deadline} label="Time Left" variant="compact" />
@@ -477,7 +477,7 @@ export default function AcceptorDashboard() {
                       <div className="bg-purple-50 p-3 rounded-xl border border-purple-200 space-y-2.5">
                         <div className="flex items-center justify-between">
                           <span className="text-[11px] font-bold text-purple-900">
-                            Food Received • 48-Hour Proof Countdown
+                            Food collected · Proof due within 48 hours
                           </span>
                         </div>
                         {donation.proof_deadline && (
@@ -489,7 +489,7 @@ export default function AcceptorDashboard() {
                           className="w-full py-2 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-2xs transition-all flex items-center justify-center gap-2"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
-                          Upload Distribution Proof (Stage 5)
+                          Upload delivery proof
                         </button>
                       </div>
                     )}
@@ -506,12 +506,12 @@ export default function AcceptorDashboard() {
         {activeTab === 'completed' && (
           <div className="space-y-3">
             <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
-              My NGO's Verified Impact Proofs
+              Completed distributions
             </h3>
 
             {myCompletedDistributions.length === 0 ? (
               <div className="bg-white rounded-3xl border border-dashed border-slate-300 p-8 text-center">
-                <p className="text-xs text-slate-500">No verified distributions yet for your organization.</p>
+                <p className="text-xs text-slate-500">Completed distributions will appear here.</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
@@ -527,9 +527,9 @@ export default function AcceptorDashboard() {
                     <div className="p-3.5 space-y-1.5">
                       <div className="flex items-center justify-between">
                         <span className="text-[9px] font-extrabold px-1.5 py-0.2 rounded bg-teal-100 text-teal-800">
-                          Verified Closed Loop
+                          Completed
                         </span>
-                        <span className="text-xs font-bold font-mono text-emerald-700">
+                        <span className="text-xs font-semibold tabular-nums text-emerald-700">
                           +{donation.proof_data?.beneficiary_count || donation.quantity_servings} fed
                         </span>
                       </div>
