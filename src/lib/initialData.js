@@ -86,7 +86,98 @@ export const REGISTERED_NGOS = [
   }
 ];
 
-export const INITIAL_DONATIONS = [];
+const demoCreatedAt = Date.now();
+
+export const INITIAL_DONATIONS = [
+  {
+    id: 'don-101',
+    donor_id: 'donor-1',
+    donor_email: 'haveli@punjabibhoj.com',
+    donor_name: 'Jaspreet Singh',
+    donor_phone: '+91 98140 22345',
+    donor_org: 'Haveli Heritage Restaurant',
+    food_name: 'Fresh Dal Makhani & Rice',
+    category: 'Cooked Meal',
+    quantity_kg: 28,
+    quantity_servings: 78,
+    prepared_time: new Date(demoCreatedAt).toISOString(),
+    shelf_life_hours: 5,
+    pickup_window_deadline: new Date(demoCreatedAt + 5 * 60 * 60 * 1000).toISOString(),
+    notes: 'Freshly prepared, packed in insulated containers.',
+    latitude: 31.2589,
+    longitude: 75.7122,
+    address: 'NH-1, GT Road, Phagwara, Punjab 144401',
+    status: 'available',
+    created_at: new Date(demoCreatedAt).toISOString(),
+    is_demo: true
+  },
+  {
+    id: 'don-102',
+    donor_id: 'donor-2',
+    donor_email: 'hostel.mess@lpu.co.in',
+    donor_name: 'Rajesh Sharma',
+    donor_phone: '+91 98765 43210',
+    donor_org: 'LPU Central Hostel Mess BH-4',
+    food_name: 'Seasonal Vegetables & Potatoes',
+    category: 'Raw Ingredients',
+    quantity_kg: 18,
+    quantity_servings: 50,
+    prepared_time: new Date(demoCreatedAt).toISOString(),
+    shelf_life_hours: 8,
+    pickup_window_deadline: new Date(demoCreatedAt + 8 * 60 * 60 * 1000).toISOString(),
+    notes: 'Uncut produce stored in clean crates.',
+    latitude: 31.2554,
+    longitude: 75.7049,
+    address: 'Lovely Professional University, Phagwara, Punjab',
+    status: 'available',
+    created_at: new Date(demoCreatedAt).toISOString(),
+    is_demo: true
+  },
+  {
+    id: 'don-103',
+    donor_id: 'donor-1',
+    donor_email: 'haveli@punjabibhoj.com',
+    donor_name: 'Jaspreet Singh',
+    donor_phone: '+91 98140 22345',
+    donor_org: 'Haveli Heritage Restaurant',
+    food_name: 'Assorted Breads & Buns',
+    category: 'Bakery',
+    quantity_kg: 12,
+    quantity_servings: 45,
+    prepared_time: new Date(demoCreatedAt).toISOString(),
+    shelf_life_hours: 10,
+    pickup_window_deadline: new Date(demoCreatedAt + 10 * 60 * 60 * 1000).toISOString(),
+    notes: 'Wrapped and ready for pickup.',
+    latitude: 31.261,
+    longitude: 75.731,
+    address: 'GT Road, Phagwara, Punjab',
+    status: 'available',
+    created_at: new Date(demoCreatedAt).toISOString(),
+    is_demo: true
+  },
+  {
+    id: 'don-104',
+    donor_id: 'donor-2',
+    donor_email: 'hostel.mess@lpu.co.in',
+    donor_name: 'Rajesh Sharma',
+    donor_phone: '+91 98765 43210',
+    donor_org: 'LPU Central Hostel Mess BH-4',
+    food_name: 'Sealed Juice & Snack Packs',
+    category: 'Packaged',
+    quantity_kg: 15,
+    quantity_servings: 60,
+    prepared_time: new Date(demoCreatedAt).toISOString(),
+    shelf_life_hours: 12,
+    pickup_window_deadline: new Date(demoCreatedAt + 12 * 60 * 60 * 1000).toISOString(),
+    notes: 'Sealed, shelf-stable surplus packs.',
+    latitude: 31.248,
+    longitude: 75.722,
+    address: 'Model Town, Phagwara, Punjab',
+    status: 'available',
+    created_at: new Date(demoCreatedAt).toISOString(),
+    is_demo: true
+  }
+];
 
 export const DEMO_DONATION_IDS = new Set([
   'don-101',

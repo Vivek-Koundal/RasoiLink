@@ -4,7 +4,15 @@ import TimerBadge from '../common/TimerBadge';
 import { getHaversineDistance, estimateDrivingMinutes, calculateSmartMatchScore } from '../../lib/geo';
 import { useApp } from '../../context/AppContext';
 
-export default function SurplusFoodCard({ donation, onSelectDonation }) {
+export default function SurplusFoodCard({
+  donation,
+  onSelectDonation,
+  onSelectOnMap,
+  onMouseEnter,
+  onMouseLeave,
+  isHighlighted = false,
+  showMapAction = true
+}) {
   const { userLocation, getEffectiveNow } = useApp();
 
   const distanceKm = getHaversineDistance(
@@ -51,11 +59,18 @@ export default function SurplusFoodCard({ donation, onSelectDonation }) {
   ];
 
   return (
-    <div className={`bg-white rounded-2xl border transition-all duration-200 hover:shadow-sm flex flex-col justify-between overflow-hidden group ${
-      isUrgent 
-        ? 'border-rose-400 ring-2 ring-rose-200/50' 
-        : 'border-slate-200/90 hover:border-emerald-300'
-    }`}>
+    <div
+      id={`donation-card-${donation.id}`}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+      className={`bg-white rounded-2xl border transition-all duration-200 hover:shadow-sm flex flex-col justify-between overflow-hidden group ${
+        isHighlighted
+          ? 'border-indigo-400 ring-2 ring-indigo-200 shadow-md'
+          : isUrgent
+            ? 'border-rose-400 ring-2 ring-rose-200/50'
+            : 'border-slate-200/90 hover:border-emerald-300'
+      }`}
+    >
       
       {/* 1. VISUAL HEADER STRIP */}
       <div className="p-3.5 sm:p-4 border-b border-slate-100 space-y-2">
@@ -65,6 +80,11 @@ export default function SurplusFoodCard({ donation, onSelectDonation }) {
             <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-800 border border-slate-200">
               {donation.category}
             </span>
+            {donation.is_demo && (
+              <span className="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200">
+                Demo
+              </span>
+            )}
             {isUrgent ? (
               <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-100 text-rose-900 border border-rose-300 flex items-center gap-1 animate-pulse">
                 <AlertTriangle className="w-3 h-3 text-rose-600" />
@@ -167,6 +187,16 @@ export default function SurplusFoodCard({ donation, onSelectDonation }) {
 
       {/* 3. BOTTOM ACTION FOOTER */}
       <div className="p-3.5 sm:p-4 bg-white">
+        {showMapAction && onSelectOnMap && (
+          <button
+            type="button"
+            onClick={() => onSelectOnMap(donation.id)}
+            className="mb-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-800 transition-colors hover:bg-indigo-100"
+          >
+            <MapPin className="size-3.5" />
+            Show route on map
+          </button>
+        )}
         <button
           onClick={() => onSelectDonation(donation.id)}
           className="w-full py-2 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-2xs transition-all flex items-center justify-center gap-1.5 group-hover:gap-2.5"
