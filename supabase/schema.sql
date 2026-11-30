@@ -94,6 +94,12 @@ ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.donations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.impact_proofs ENABLE ROW LEVEL SECURITY;
 
+-- These grants are needed by the browser app's Supabase anon client.
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.profiles TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.donations TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.impact_proofs TO anon, authenticated;
+
 -- 6. RLS Policies
 -- Profiles: readable by all authenticated/anon users, writable by owner
 CREATE POLICY "Public profiles are viewable by everyone" 

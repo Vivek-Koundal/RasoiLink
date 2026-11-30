@@ -1,3 +1,8 @@
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.profiles TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.donations TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.impact_proofs TO anon, authenticated;
+
 DROP POLICY IF EXISTS "Impact proof retries can update existing proof" ON public.impact_proofs;
 CREATE POLICY "Impact proof retries can update existing proof"
 ON public.impact_proofs FOR UPDATE USING (true) WITH CHECK (true);
