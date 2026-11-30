@@ -13,6 +13,24 @@ import { MapPin, ShieldCheck } from 'lucide-react';
 function AppContent() {
   const { authUser, currentView, selectedDonationId, navigateTo } = useApp();
 
+  useEffect(() => {
+    const addRipple = (event) => {
+      const button = event.target.closest('button');
+      if (!button || button.disabled || button.matches('[role="switch"]')) return;
+
+      const rect = button.getBoundingClientRect();
+      const ripple = document.createElement('span');
+      ripple.className = 'app-button-ripple';
+      ripple.style.left = `${event.clientX - rect.left}px`;
+      ripple.style.top = `${event.clientY - rect.top}px`;
+      button.appendChild(ripple);
+      ripple.addEventListener('animationend', () => ripple.remove(), { once: true });
+    };
+
+    document.addEventListener('pointerdown', addRipple);
+    return () => document.removeEventListener('pointerdown', addRipple);
+  }, []);
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800 antialiased selection:bg-emerald-100 selection:text-emerald-950">
       {/* 1. Global Auth Guard Toast Notification */}
