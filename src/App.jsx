@@ -3,7 +3,7 @@ import { useApp } from './context/AppContext';
 import RasoiLinkHero from './components/RasoiLinkHero';
 import Navbar from './components/common/Navbar';
 import AuthToast from './components/common/AuthToast';
-import TwoSplitAuth from './components/auth/TwoSplitAuth';
+import RoleLoginPage from './components/RoleLoginPage';
 import DonorDashboard from './components/donor/DonorDashboard';
 import AcceptorDashboard from './components/acceptor/AcceptorDashboard';
 import DonationDetailModal from './components/acceptor/DonationDetailModal';
@@ -41,26 +41,19 @@ function AppContent() {
 
       {/* 3. Main Routed View with Strict Route Guarding */}
       <main className="flex-1 pb-12">
-        {!authUser ? (
-          <TwoSplitAuth />
-        ) : (
-          <>
-            {currentView === 'landing' && <TwoSplitAuth />}
-            
-            {/* Donor Portal strictly scoped to donor role */}
-            {currentView === 'donor' && authUser.role === 'donor' && <DonorDashboard />}
-            
-            {/* Acceptor Portal strictly scoped to acceptor role */}
-            {currentView === 'acceptor' && authUser.role === 'acceptor' && <AcceptorDashboard />}
-            
-            {/* Acceptor Donation Detail Modal */}
-            {currentView === 'donation-detail' && authUser.role === 'acceptor' && selectedDonationId && (
-              <DonationDetailModal 
-                donationId={selectedDonationId} 
-                onBack={() => navigateTo('acceptor')} 
-              />
-            )}
-          </>
+        {authUser?.role === 'donor' && (currentView === 'donor' || currentView === 'landing') && (
+          <DonorDashboard />
+        )}
+
+        {authUser?.role === 'acceptor' && (currentView === 'acceptor' || currentView === 'landing') && (
+          <AcceptorDashboard />
+        )}
+
+        {currentView === 'donation-detail' && authUser?.role === 'acceptor' && selectedDonationId && (
+          <DonationDetailModal
+            donationId={selectedDonationId}
+            onBack={() => navigateTo('acceptor')}
+          />
         )}
       </main>
 
@@ -89,11 +82,42 @@ function AppContent() {
 }
 
 export default function App() {
-  const [hasEnteredApp, setHasEnteredApp] = useState(false);
+  const { authUser } = useApp();
+  const [selectedRole, setSelectedRole] = useState(() => {
+    const route = window.location.hash.replace(/^#\/?/, '');
+    if (route === 'login/donor') return 'donor';
+    if (route === 'login/acceptor') return 'acceptor';
+    return null;
+  });
 
-  if (!hasEnteredApp) {
-    return <RasoiLinkHero onEnterApp={() => setHasEnteredApp(true)} />;
+  useEffect(() => {
+    const handleHashChange = () => {
+      const route = window.location.hash.replace(/^#\/?/, '');
+      setSelectedRole(
+        route === 'login/donor' ? 'donor' :
+          route === 'login/acceptor' ? 'acceptor' : null,
+      );
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  const selectRole = role => {
+    setSelectedRole(role);
+    window.location.hash = `/login/${role}`;
+  };
+
+  const returnToRoleSelection = () => {
+    setSelectedRole(null);
+    window.location.hash = '/';
+  };
+
+  if (authUser) return <AppContent />;
+
+  if (selectedRole) {
+    return <RoleLoginPage role={selectedRole} onBack={returnToRoleSelection} />;
   }
 
-  return <AppContent />;
+  return <RasoiLinkHero onSelectRole={selectRole} />;
 }

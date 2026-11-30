@@ -10,7 +10,10 @@ import { signInWithGoogleRole, isFirebaseConfigured } from '../../lib/firebase';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import LiquidMetalButton from '../ui/liquid-metal-button';
 
-export default function TwoSplitAuth() {
+/**
+ * @param {{ role?: 'donor' | 'acceptor' | null }} props
+ */
+export default function TwoSplitAuth({ role = null } = {}) {
   const { authUser, logout, login, navigateTo, switchProfile, impactStats, showAuthAlert } = useApp();
 
   const [donorForm, setDonorForm] = useState({
@@ -199,9 +202,12 @@ export default function TwoSplitAuth() {
       </div>
 
       {/* 2-SPLIT PORTAL CARDS (Linear / Stripe Polish) */}
-      <div className="max-w-5xl mx-auto w-full grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
+      <div className={`mx-auto w-full grid grid-cols-1 gap-5 items-stretch ${
+        role ? 'max-w-xl' : 'max-w-5xl md:grid-cols-2'
+      }`}>
         
         {/* LEFT CARD: DONOR PORTAL */}
+        {(!role || role === 'donor') && (
         <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm hover:shadow-md p-5 sm:p-6 flex flex-col justify-between transition-all">
           <div>
             <div className="flex items-center justify-between mb-3">
@@ -359,8 +365,10 @@ export default function TwoSplitAuth() {
             <span>MoFPI Zero Waste</span>
           </div>
         </div>
+        )}
 
         {/* RIGHT CARD: ACCEPTOR / NGO PORTAL */}
+        {(!role || role === 'acceptor') && (
         <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm hover:shadow-md p-5 sm:p-6 flex flex-col justify-between transition-all">
           <div>
             <div className="flex items-center justify-between mb-3">
@@ -517,6 +525,7 @@ export default function TwoSplitAuth() {
             <span>Zero Maps API Cost</span>
           </div>
         </div>
+        )}
 
       </div>
 
