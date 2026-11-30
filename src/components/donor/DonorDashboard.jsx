@@ -46,8 +46,8 @@ export default function DonorDashboard() {
   };
 
   return (
-    <div className="dashboard-page min-h-screen bg-[#F8FAFC] py-5 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto space-y-5">
+    <div className="dashboard-page glassy-dashboard glassy-dashboard--donor min-h-screen bg-[#F8FAFC] py-5 px-4 sm:px-6 lg:px-8">
+      <div className="glassy-dashboard__stage max-w-7xl mx-auto space-y-5">
         
         {/* SLEEK SINGLE-LINE KITCHEN SUB-HEADER BAR */}
         <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -213,7 +213,7 @@ export default function DonorDashboard() {
 
         {/* Listings Section & Segmented Filter Bar */}
         <div className="space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-200/90 pb-2.5">
+          <div className="glassy-dashboard__section-head flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-200/90 pb-2.5">
             <div>
               <h2 className="text-sm sm:text-base font-extrabold text-slate-900">
                 Your food listings

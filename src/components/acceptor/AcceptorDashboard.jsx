@@ -301,8 +301,8 @@ export default function AcceptorDashboard() {
   }
 
   return (
-    <div className="dashboard-page min-h-screen bg-[#F8FAFC] py-5 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto space-y-5">
+    <div className="dashboard-page glassy-dashboard glassy-dashboard--acceptor min-h-screen bg-[#F8FAFC] py-5 px-4 sm:px-6 lg:px-8">
+      <div className="glassy-dashboard__stage max-w-7xl mx-auto space-y-5">
         
         {/* SLEEK SINGLE-LINE NGO SUB-HEADER BAR */}
         <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -379,7 +379,7 @@ export default function AcceptorDashboard() {
         )}
 
         {/* Tabs Bar */}
-        <div className="flex items-center justify-between border-b border-slate-200/90 pb-2">
+        <div className="glassy-dashboard__section-head flex items-center justify-between border-b border-slate-200/90 pb-2">
           <div className="flex items-center gap-1.5">
             <button
               onClick={() => setActiveTab('available')}
@@ -751,7 +751,7 @@ export default function AcceptorDashboard() {
         {/* ======================================================== */}
         {activeTab === 'completed' && (
           <div className="space-y-3">
-            <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
+            <h3 className="glassy-dashboard__section-title text-sm sm:text-base font-extrabold text-slate-900">
               Completed distributions
             </h3>
 
