@@ -9,6 +9,14 @@ export const DEFAULT_COORDINATES = {
   address: "Lovely Professional University, Phagwara, Punjab"
 };
 
+export function getPlaceName(location) {
+  const address = location?.address?.trim();
+  if (!address || /^GPS\s*\(/i.test(address)) return 'Phagwara, Punjab';
+  if (/lovely professional university|\bLPU\b/i.test(address)) return 'LPU Campus';
+  if (/phagwara/i.test(address)) return 'Phagwara, Punjab';
+  return address.split(',')[0].trim() || 'Phagwara, Punjab';
+}
+
 /**
  * Calculates straight-line distance in kilometers using the Haversine formula
  */

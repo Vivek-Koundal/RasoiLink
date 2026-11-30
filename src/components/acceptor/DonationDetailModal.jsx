@@ -10,6 +10,7 @@ import { useApp } from '../../context/AppContext';
 import { getAIStorageAdvice } from '../../lib/aiStorageAdvisor';
 import { fetchOSRMDirections, getHaversineDistance, estimateDrivingMinutes } from '../../lib/geo';
 import { acceptorGpsIcon, normalDonorIcon, urgentDonorIcon } from '../../lib/leafletIcons';
+import { INITIAL_DONATIONS } from '../../lib/initialData';
 
 export default function DonationDetailModal({ donationId, onBack }) {
   const { 
@@ -27,7 +28,8 @@ export default function DonationDetailModal({ donationId, onBack }) {
   const [isRequesting, setIsRequesting] = useState(false);
   const [requestSubmitted, setRequestSubmitted] = useState(false);
 
-  const donation = donations.find(d => d.id === donationId);
+  const donation = donations.find(d => d.id === donationId)
+    || INITIAL_DONATIONS.find(d => d.id === donationId);
 
   // Fetch AI Advice & OSRM road route
   useEffect(() => {
@@ -96,6 +98,7 @@ export default function DonationDetailModal({ donationId, onBack }) {
   const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${userLocation.lat},${userLocation.lng}&destination=${donation.latitude},${donation.longitude}`;
 
   const handleRequestPickup = async () => {
+    if (donation.is_demo) return;
     setIsRequesting(true);
     try {
       const requested = await requestPickup(donation.id);
@@ -229,7 +232,11 @@ export default function DonationDetailModal({ donationId, onBack }) {
                     Call Donor ({donation.donor_phone})
                   </a>
 
-                  {donation.status === 'available' && !requestSubmitted && (
+                  {donation.is_demo ? (
+                    <p className="rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-[11px] font-medium text-violet-800">
+                      Demo listing — pickup requests are disabled for sample data.
+                    </p>
+                  ) : donation.status === 'available' && !requestSubmitted && (
                     <button
                       onClick={handleRequestPickup}
                       disabled={isRequesting}

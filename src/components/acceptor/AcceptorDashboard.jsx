@@ -1,8 +1,9 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { 
   HeartHandshake, MapPin, Search, ArrowUpDown, 
-  Map as MapIcon, LayoutGrid, Clock, CheckCircle2,
-  PackageCheck, RefreshCw, Phone, Flame, Scale, AlertTriangle, ShieldCheck
+  Map as MapIcon, LayoutGrid, Sparkles, Clock, CheckCircle2, 
+  PackageCheck, RefreshCw, Phone, Flame, Scale, AlertTriangle, ShieldCheck,
+  Users, Bell, LocateFixed
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import SurplusFoodMap from './SurplusFoodMap';
@@ -10,7 +11,68 @@ import SurplusFoodCard from './SurplusFoodCard';
 import DonationDetailModal from './DonationDetailModal';
 import ProofUploadModal from './ProofUploadModal';
 import TimerBadge from '../common/TimerBadge';
-import { getHaversineDistance, calculateSmartMatchScore } from '../../lib/geo';
+import { Dropdown } from '../ui/dropdown';
+import { fetchOSRMDirections, getHaversineDistance, getPlaceName, calculateSmartMatchScore } from '../../lib/geo';
+import { INITIAL_DONATIONS } from '../../lib/initialData';
+
+function EmptyAvailableState({ hasFilters, hasNearbyListings, onClearFilters, notificationsEnabled, onToggleNotifications }) {
+  return (
+    <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center shadow-2xs sm:p-8">
+      <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
+        <svg aria-hidden viewBox="0 0 64 64" className="size-12">
+          <path d="M12 43h40l-5-21H17l-5 21Z" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" />
+          <path d="M18 22c1-8 7-13 14-13s13 5 14 13M21 34h22M25 42V31m14 11V31" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+          <circle cx="48" cy="16" r="7" fill="#fef3c7" stroke="#d97706" strokeWidth="2" />
+          <path d="M48 13v4m0 3h.01" stroke="#92400e" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      </div>
+      <h3 className="text-sm font-extrabold text-slate-900">
+        {hasNearbyListings ? 'No listings match these filters' : 'No surplus nearby right now.'}
+      </h3>
+      <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-slate-500">
+        {hasNearbyListings
+          ? 'Clear your filters to see all available food nearby.'
+          : "We'll alert you when a kitchen posts food."}
+      </p>
+
+      <button
+        type="button"
+        onClick={onClearFilters}
+        disabled={!hasFilters}
+        className="mt-4 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        Clear filters
+      </button>
+
+      <div className="mt-5 flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2.5 text-left">
+        <div className="flex items-center gap-2">
+          <Bell className={`size-4 ${notificationsEnabled ? 'text-emerald-600' : 'text-slate-400'}`} />
+          <div>
+            <p className="text-xs font-bold text-slate-800">Notify me</p>
+            <p className="text-[10px] text-slate-500">Browser alerts for new listings</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={notificationsEnabled}
+          aria-label="Notify me about new food listings"
+          onClick={onToggleNotifications}
+          className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
+            notificationsEnabled ? 'bg-emerald-600' : 'bg-slate-300'
+          }`}
+        >
+          <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-transform ${
+            notificationsEnabled ? 'translate-x-5' : 'translate-x-0.5'
+          }`} />
+        </button>
+      </div>
+      {notificationsEnabled && (
+        <p className="mt-2 text-[10px] font-medium text-emerald-700">Alerts are enabled in this browser.</p>
+      )}
+    </div>
+  );
+}
 
 export default function AcceptorDashboard() {
   const { 
@@ -23,6 +85,8 @@ export default function AcceptorDashboard() {
     isSyncingDonations,
     isSharedDataEnabled,
     virtualTimeOffset,
+    impactStats,
+    showAuthAlert,
     selectedDonationId, 
     navigateTo 
   } = useApp();
@@ -32,6 +96,14 @@ export default function AcceptorDashboard() {
   const [sortBy, setSortBy] = useState('distance'); // 'distance' | 'urgency' | 'quantity' | 'smart'
   const [viewMode, setViewMode] = useState('split'); // 'split' | 'map' | 'cards'
   const [activeTab, setActiveTab] = useState('available'); // 'available' | 'active_pickups' | 'completed'
+  const [notifyOnNewListings, setNotifyOnNewListings] = useState(
+    () => localStorage.getItem('rasoilink_notify_new_listings') === 'true'
+  );
+  const [highlightedDonationId, setHighlightedDonationId] = useState(null);
+  const [selectedMapDonationId, setSelectedMapDonationId] = useState(null);
+  const [mapRoute, setMapRoute] = useState(null);
+  const previousAvailableIds = useRef(new Set());
+  const hasObservedAvailableFeed = useRef(false);
 
   const [proofDonationToUpload, setProofDonationToUpload] = useState(null);
 
@@ -39,11 +111,73 @@ export default function AcceptorDashboard() {
   // 1. Available surplus donations open to all NGOs
   const availableDonations = useMemo(() => {
     const now = Date.now() + virtualTimeOffset;
-    return donations.filter(d =>
+    const liveListings = donations.filter(d =>
       d.status === 'available' &&
       new Date(d.pickup_window_deadline).getTime() > now
     );
+    return liveListings.length > 0
+      ? liveListings
+      : INITIAL_DONATIONS.filter(donation =>
+        donation.status === 'available' &&
+        new Date(donation.pickup_window_deadline).getTime() > now
+      );
   }, [donations, virtualTimeOffset]);
+
+  useEffect(() => {
+    const currentIds = new Set(availableDonations.map(donation => donation.id));
+    if (
+      hasObservedAvailableFeed.current &&
+      notifyOnNewListings &&
+      typeof Notification !== 'undefined' &&
+      Notification.permission === 'granted'
+    ) {
+      const newListings = availableDonations.filter(donation => !previousAvailableIds.current.has(donation.id));
+      if (newListings.length > 0) {
+        try {
+          new Notification('New surplus food nearby', {
+            body: newListings.length === 1
+              ? `${newListings[0].food_name} is available for pickup.`
+              : `${newListings.length} new food listings are available for pickup.`
+          });
+        } catch (error) {
+          console.error('Could not show a new-listing notification:', error);
+          showAuthAlert('A new listing arrived, but the browser notification could not be shown.', 'warning');
+        }
+      }
+    }
+
+    previousAvailableIds.current = currentIds;
+    hasObservedAvailableFeed.current = true;
+  }, [availableDonations, notifyOnNewListings, showAuthAlert]);
+
+  const handleNotificationToggle = async () => {
+    if (notifyOnNewListings) {
+      localStorage.setItem('rasoilink_notify_new_listings', 'false');
+      setNotifyOnNewListings(false);
+      return;
+    }
+
+    if (!('Notification' in window)) {
+      showAuthAlert('This browser does not support desktop notifications.', 'warning');
+      return;
+    }
+
+    try {
+      const permission = Notification.permission === 'default'
+        ? await Notification.requestPermission()
+        : Notification.permission;
+      if (permission !== 'granted') {
+        showAuthAlert('Allow notifications in your browser to receive new-listing alerts.', 'warning');
+        return;
+      }
+
+      localStorage.setItem('rasoilink_notify_new_listings', 'true');
+      setNotifyOnNewListings(true);
+    } catch (error) {
+      console.error('Could not enable new-listing notifications:', error);
+      showAuthAlert('Notifications could not be enabled. Check your browser permissions and try again.', 'warning');
+    }
+  };
 
   // 2. My Active Pickups (Stage 2, 3, 4) - Strictly scoped to this logged-in NGO
   const myActivePickups = useMemo(() => {
@@ -112,6 +246,51 @@ export default function AcceptorDashboard() {
     return list;
   }, [availableDonations, searchQuery, selectedCategory, sortBy, userLocation]);
 
+  const selectedMapDonation = processedAvailable.find(donation => donation.id === selectedMapDonationId);
+  const hasFilters = Boolean(searchQuery.trim()) || selectedCategory !== 'All';
+  const locationName = getPlaceName(userLocation);
+  const locationCoordinates = `${userLocation.lat.toFixed(5)}, ${userLocation.lng.toFixed(5)}`;
+
+  useEffect(() => {
+    if (!selectedMapDonation) {
+      setMapRoute(null);
+      return undefined;
+    }
+
+    let isMounted = true;
+    setMapRoute(null);
+    fetchOSRMDirections(
+      { lat: userLocation.lat, lng: userLocation.lng },
+      { lat: selectedMapDonation.latitude, lng: selectedMapDonation.longitude }
+    ).then(route => {
+      if (isMounted) setMapRoute(route);
+    }).catch(error => {
+      console.error('Could not calculate the selected listing route:', error);
+      if (isMounted) {
+        showAuthAlert('The route could not be calculated. Please try selecting the listing again.', 'warning');
+      }
+    });
+
+    return () => { isMounted = false; };
+  }, [selectedMapDonation, userLocation.lat, userLocation.lng, showAuthAlert]);
+
+  const handleMapDonationSelect = donationId => {
+    setSelectedMapDonationId(donationId);
+    setHighlightedDonationId(donationId);
+    document.getElementById(`donation-card-${donationId}`)?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center'
+    });
+  };
+
+  const clearFilters = () => {
+    setSearchQuery('');
+    setSelectedCategory('All');
+    setSortBy('distance');
+    setSelectedMapDonationId(null);
+    setHighlightedDonationId(null);
+  };
+
   if (selectedDonationId) {
     return (
       <DonationDetailModal
@@ -141,7 +320,7 @@ export default function AcceptorDashboard() {
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 font-medium flex items-center gap-1.5 mt-0.5">
-                <span>{userLocation.address || 'Phagwara, Punjab'}</span>
+                <span title={`Coordinates: ${locationCoordinates}`}>{locationName}</span>
                 <span>•</span>
                 <span className="font-mono text-slate-600">{authUser?.phone}</span>
               </p>
@@ -160,6 +339,36 @@ export default function AcceptorDashboard() {
               <RefreshCw className={`w-3.5 h-3.5 text-blue-600 ${isLocating || isSyncingDonations ? 'animate-spin' : ''}`} />
               <span>{isSyncingDonations ? 'Refreshing...' : 'Refresh Feed & Location'}</span>
             </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="flex items-center gap-3 rounded-2xl border border-amber-100 bg-white px-4 py-3 shadow-2xs">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+              <Flame className="size-4" />
+            </span>
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Waste diverted</p>
+              <p className="text-lg font-extrabold leading-tight text-slate-900">{impactStats.wasteAvoidedKg.toFixed(1)} <span className="text-xs font-semibold text-slate-500">kg</span></p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 rounded-2xl border border-emerald-100 bg-white px-4 py-3 shadow-2xs">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <Users className="size-4" />
+            </span>
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Meals served</p>
+              <p className="text-lg font-extrabold leading-tight text-slate-900">{impactStats.mealsServed.toLocaleString()}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 rounded-2xl border border-teal-100 bg-white px-4 py-3 shadow-2xs">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
+              <CheckCircle2 className="size-4" />
+            </span>
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Verified deliveries</p>
+              <p className="text-lg font-extrabold leading-tight text-slate-900">{impactStats.verifiedDeliveries}</p>
+            </div>
           </div>
         </div>
 
@@ -267,24 +476,30 @@ export default function AcceptorDashboard() {
 
                 {/* Category Dropdown */}
                 <div className="md:col-span-3">
-                  <select
+                  <Dropdown
+                    label="Filter by category"
                     value={selectedCategory}
-                    onChange={e => setSelectedCategory(e.target.value)}
-                    className="w-full text-xs px-2.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white font-semibold"
-                  >
-                    <option value="All">All food types</option>
-                    <option value="Cooked Meal">Cooked Meals</option>
-                    <option value="Raw Ingredients">Raw Ingredients / Veg</option>
-                    <option value="Bakery">Bakery & Breads</option>
-                    <option value="Packaged">Packaged Goods</option>
-                  </select>
+                    onChange={setSelectedCategory}
+                    className="w-full"
+                    items={[
+                      { value: 'All', label: 'All Categories' },
+                      { value: 'Cooked Meal', label: 'Cooked Meals' },
+                      { value: 'Raw Ingredients', label: 'Raw Ingredients / Veg' },
+                      { value: 'Bakery', label: 'Bakery & Breads' },
+                      { value: 'Packaged', label: 'Packaged Goods' }
+                    ]}
+                  />
                 </div>
 
                 {/* Live GPS Status Pill */}
                 <div className="md:col-span-3 flex items-center justify-end">
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-[11px] font-semibold">
+                  <div
+                    title={`Coordinates: ${locationCoordinates}`}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-[11px] font-semibold"
+                  >
                     <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse"></span>
-                    <span>Near Phagwara</span>
+                    <LocateFixed className="size-3.5 text-blue-600" />
+                    <span>{isLocating ? 'Locating...' : locationName}</span>
                   </div>
                 </div>
               </div>
@@ -355,15 +570,23 @@ export default function AcceptorDashboard() {
                 {/* Left Cards List (5 Cols) */}
                 <div className="lg:col-span-5 space-y-3 max-h-[700px] overflow-y-auto pr-1">
                   {processedAvailable.length === 0 ? (
-                    <div className="bg-white p-8 rounded-2xl border border-dashed border-slate-300 text-center">
-                      <p className="text-sm font-semibold text-slate-700">No available food matches these filters.</p>
-                    </div>
+                    <EmptyAvailableState
+                      hasFilters={hasFilters}
+                      hasNearbyListings={availableDonations.length > 0}
+                      onClearFilters={clearFilters}
+                      notificationsEnabled={notifyOnNewListings}
+                      onToggleNotifications={handleNotificationToggle}
+                    />
                   ) : (
                     processedAvailable.map(donation => (
                       <SurplusFoodCard
                         key={donation.id}
                         donation={donation}
                         onSelectDonation={(id) => navigateTo('donation-detail', id)}
+                        onSelectOnMap={handleMapDonationSelect}
+                        onMouseEnter={() => setHighlightedDonationId(donation.id)}
+                        onMouseLeave={() => setHighlightedDonationId(current => current === donation.id ? null : current)}
+                        isHighlighted={highlightedDonationId === donation.id || selectedMapDonationId === donation.id}
                       />
                     ))
                   )}
@@ -374,6 +597,10 @@ export default function AcceptorDashboard() {
                   <SurplusFoodMap
                     donations={processedAvailable}
                     onSelectDonation={(id) => navigateTo('donation-detail', id)}
+                    onSelectOnMap={handleMapDonationSelect}
+                    activeRoute={mapRoute}
+                    selectedDonationId={selectedMapDonationId}
+                    highlightedDonationId={highlightedDonationId}
                   />
                 </div>
 
@@ -381,12 +608,27 @@ export default function AcceptorDashboard() {
             )}
 
             {viewMode === 'cards' && (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                {processedAvailable.map(donation => (
+              <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3">
+                {processedAvailable.length === 0 ? (
+                  <div className="md:col-span-2 lg:col-span-3">
+                    <EmptyAvailableState
+                      hasFilters={hasFilters}
+                      hasNearbyListings={availableDonations.length > 0}
+                      onClearFilters={clearFilters}
+                      notificationsEnabled={notifyOnNewListings}
+                      onToggleNotifications={handleNotificationToggle}
+                    />
+                  </div>
+                ) : processedAvailable.map(donation => (
                   <SurplusFoodCard
                     key={donation.id}
                     donation={donation}
                     onSelectDonation={(id) => navigateTo('donation-detail', id)}
+                    onSelectOnMap={handleMapDonationSelect}
+                    showMapAction={false}
+                    onMouseEnter={() => setHighlightedDonationId(donation.id)}
+                    onMouseLeave={() => setHighlightedDonationId(current => current === donation.id ? null : current)}
+                    isHighlighted={highlightedDonationId === donation.id || selectedMapDonationId === donation.id}
                   />
                 ))}
               </div>
@@ -397,6 +639,10 @@ export default function AcceptorDashboard() {
                 <SurplusFoodMap
                   donations={processedAvailable}
                   onSelectDonation={(id) => navigateTo('donation-detail', id)}
+                  onSelectOnMap={handleMapDonationSelect}
+                  activeRoute={mapRoute}
+                  selectedDonationId={selectedMapDonationId}
+                  highlightedDonationId={highlightedDonationId}
                 />
               </div>
             )}

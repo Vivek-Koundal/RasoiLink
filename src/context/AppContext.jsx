@@ -7,6 +7,16 @@ import { getUserLocation, DEFAULT_COORDINATES } from '../lib/geo';
 const AppContext = createContext();
 const DONATIONS_STORAGE_KEY = 'rasoilink_donations';
 
+function withDemoDonations(donations) {
+  const savedDonations = donations.filter(donation => !DEMO_DONATION_IDS.has(donation.id));
+  const hasAvailableListing = savedDonations.some(donation =>
+    donation.status === 'available' &&
+    new Date(donation.pickup_window_deadline).getTime() > Date.now()
+  );
+
+  return hasAvailableListing ? savedDonations : [...savedDonations, ...INITIAL_DONATIONS];
+}
+
 function readLocalDonations() {
   const saved = localStorage.getItem(DONATIONS_STORAGE_KEY);
   if (!saved) return INITIAL_DONATIONS;
@@ -14,7 +24,7 @@ function readLocalDonations() {
   try {
     const parsed = JSON.parse(saved);
     return Array.isArray(parsed)
-      ? parsed.filter(donation => !DEMO_DONATION_IDS.has(donation.id))
+      ? withDemoDonations(parsed)
       : INITIAL_DONATIONS;
   } catch (error) {
     console.error('Could not read saved RasoiLink donations:', error);
@@ -186,7 +196,7 @@ export function AppProvider({ children }) {
       try {
         const parsed = JSON.parse(event.newValue);
         if (Array.isArray(parsed)) {
-          setDonations(parsed.filter(donation => !DEMO_DONATION_IDS.has(donation.id)));
+          setDonations(withDemoDonations(parsed));
         }
       } catch (error) {
         console.error('Could not sync saved donations from another tab:', error);
