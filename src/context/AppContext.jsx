@@ -1,10 +1,61 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { INITIAL_DONATIONS, SEED_PROFILES, REGISTERED_NGOS } from '../lib/initialData';
+import { DEMO_DONATION_IDS, INITIAL_DONATIONS, REGISTERED_NGOS } from '../lib/initialData';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { signOutFirebase } from '../lib/firebase';
 import { getUserLocation, DEFAULT_COORDINATES } from '../lib/geo';
 
 const AppContext = createContext();
+const DONATIONS_STORAGE_KEY = 'rasoilink_donations';
+
+function readLocalDonations() {
+  const saved = localStorage.getItem(DONATIONS_STORAGE_KEY);
+  if (!saved) return INITIAL_DONATIONS;
+
+  try {
+    const parsed = JSON.parse(saved);
+    return Array.isArray(parsed)
+      ? parsed.filter(donation => !DEMO_DONATION_IDS.has(donation.id))
+      : INITIAL_DONATIONS;
+  } catch (error) {
+    console.error('Could not read saved RasoiLink donations:', error);
+    return INITIAL_DONATIONS;
+  }
+}
+
+async function createStableProfileId(email) {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(email.trim().toLowerCase())
+  );
+  const bytes = Array.from(new Uint8Array(digest).slice(0, 16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x50;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = bytes.map(byte => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+function mapSupabaseDonations(rows, proofs, profiles) {
+  const proofByDonationId = new Map(
+    proofs.map(proof => [proof.donation_id, {
+      photo_url: proof.photo_url,
+      beneficiary_count: proof.beneficiary_count,
+      distribution_notes: proof.distribution_notes,
+      verified_at: proof.created_at
+    }])
+  );
+  const profileEmails = new Map(profiles.map(profile => [profile.id, profile.email]));
+
+  return rows
+    .filter(donation => !DEMO_DONATION_IDS.has(donation.id))
+    .map(donation => {
+      return {
+        ...donation,
+        donor_email: profileEmails.get(donation.donor_id) || '',
+        requested_by_acceptor_email: profileEmails.get(donation.requested_by_acceptor_id) || '',
+        proof_data: proofByDonationId.get(donation.id)
+      };
+    });
+}
 
 export function AppProvider({ children }) {
   // Strict Auth State: null when logged out, or user profile object
@@ -21,8 +72,7 @@ export function AppProvider({ children }) {
 
   // Master Donations list
   const [donations, setDonations] = useState(() => {
-    const saved = localStorage.getItem('rasoilink_donations');
-    return saved ? JSON.parse(saved) : INITIAL_DONATIONS;
+    return isSupabaseConfigured ? [] : readLocalDonations();
   });
 
   // Live GPS or custom coordinates of current user
@@ -39,6 +89,7 @@ export function AppProvider({ children }) {
 
   // Global Auth Notification Alert / Toast
   const [authAlert, setAuthAlert] = useState(null);
+  const [isSyncingDonations, setIsSyncingDonations] = useState(false);
 
   const showAuthAlert = useCallback((message, type = 'warning') => {
     setAuthAlert({ message, type });
@@ -68,8 +119,83 @@ export function AppProvider({ children }) {
   }, [authUser]);
 
   useEffect(() => {
-    localStorage.setItem('rasoilink_donations', JSON.stringify(donations));
+    if (!isSupabaseConfigured) {
+      localStorage.setItem(DONATIONS_STORAGE_KEY, JSON.stringify(donations));
+    }
   }, [donations]);
+
+  const refreshDonations = useCallback(async () => {
+    if (!isSupabaseConfigured || !supabase) return true;
+
+    setIsSyncingDonations(true);
+    try {
+      const [donationResult, proofResult, profileResult] = await Promise.all([
+        supabase
+          .from('donations')
+          .select('*')
+          .order('created_at', { ascending: false }),
+        supabase.from('impact_proofs').select('*'),
+        supabase.from('profiles').select('id,email')
+      ]);
+
+      if (donationResult.error) throw donationResult.error;
+      if (proofResult.error) throw proofResult.error;
+      if (profileResult.error) throw profileResult.error;
+      setDonations(mapSupabaseDonations(
+        donationResult.data || [],
+        proofResult.data || [],
+        profileResult.data || []
+      ));
+      return true;
+    } catch (error) {
+      console.error('Could not refresh shared donation data:', error);
+      showAuthAlert(`Shared donation data could not be refreshed: ${error.message || 'Please try again.'}`, 'warning');
+      return false;
+    } finally {
+      setIsSyncingDonations(false);
+    }
+  }, [showAuthAlert]);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return undefined;
+
+    const channel = supabase
+      .channel('rasoilink-donations')
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'donations'
+      }, refreshDonations)
+      .subscribe(status => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          showAuthAlert('Live donation updates are unavailable. Check your Supabase Realtime setup.', 'warning');
+        }
+      });
+
+    refreshDonations();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [refreshDonations, showAuthAlert]);
+
+  useEffect(() => {
+    if (isSupabaseConfigured) return undefined;
+
+    const handleStorage = event => {
+      if (event.key !== DONATIONS_STORAGE_KEY || !event.newValue) return;
+      try {
+        const parsed = JSON.parse(event.newValue);
+        if (Array.isArray(parsed)) {
+          setDonations(parsed.filter(donation => !DEMO_DONATION_IDS.has(donation.id)));
+        }
+      } catch (error) {
+        console.error('Could not sync saved donations from another tab:', error);
+      }
+    };
+
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('rasoilink_time_offset', virtualTimeOffset.toString());
@@ -178,10 +304,86 @@ export function AppProvider({ children }) {
     }
   };
 
+  const syncBackendProfile = useCallback(async profile => {
+    if (!isSupabaseConfigured || !supabase) return null;
+    const email = profile.email?.trim().toLowerCase();
+    if (!email) throw new Error('A valid email is required to sync this account.');
+
+    const { data: existingProfile, error: lookupError } = await supabase
+      .from('profiles')
+      .select('id')
+      .eq('email', email)
+      .maybeSingle();
+    if (lookupError) throw lookupError;
+
+    const id = existingProfile?.id || profile.backend_id || await createStableProfileId(email);
+    const allowedOrganizationTypes = ['restaurant', 'hostel', 'caterer', 'household', 'ngo', 'shelter', 'volunteer'];
+    const organizationType = allowedOrganizationTypes.includes(profile.organization_type)
+      ? profile.organization_type
+      : profile.role === 'donor' ? 'restaurant' : 'ngo';
+
+    const { error: saveError } = await supabase.from('profiles').upsert({
+      id,
+      email,
+      full_name: profile.full_name || profile.organization_name || 'RasoiLink Partner',
+      phone: profile.phone || '',
+      role: profile.role,
+      organization_name: profile.organization_name || 'RasoiLink Partner',
+      organization_type: organizationType,
+      latitude: Number.isFinite(Number(profile.latitude)) ? Number(profile.latitude) : DEFAULT_COORDINATES.lat,
+      longitude: Number.isFinite(Number(profile.longitude)) ? Number(profile.longitude) : DEFAULT_COORDINATES.lng,
+      address: profile.address || DEFAULT_COORDINATES.address
+    }, { onConflict: 'id' });
+    if (saveError) throw saveError;
+
+    return id;
+  }, []);
+
+  useEffect(() => {
+    if (!authUser || !isSupabaseConfigured || authUser.backend_id) return undefined;
+    let active = true;
+
+    syncBackendProfile(authUser)
+      .then(backendId => {
+        if (active && backendId) {
+          setAuthUser(current => current?.id === authUser.id
+            ? { ...current, backend_id: backendId }
+            : current);
+        }
+      })
+      .catch(error => {
+        console.error('Could not sync the signed-in profile:', error);
+        if (active) showAuthAlert(`Account sync failed: ${error.message || 'Please try again.'}`, 'warning');
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [authUser, showAuthAlert, syncBackendProfile]);
+
   // Login handler
-  const login = (profile) => {
-    setAuthUser(profile);
-    showAuthAlert(`Signed in as ${profile.full_name} (${profile.organization_name})!`, 'success');
+  const login = async profile => {
+    let signedInProfile = profile;
+    let syncFailed = false;
+    if (isSupabaseConfigured) {
+      try {
+        signedInProfile = {
+          ...profile,
+          backend_id: await syncBackendProfile(profile)
+        };
+      } catch (error) {
+        syncFailed = true;
+        console.error('Could not sync the signed-in profile:', error);
+      }
+    }
+
+    setAuthUser(signedInProfile);
+    showAuthAlert(
+      syncFailed
+        ? 'Signed in, but account sync failed. Donation actions will retry and report any backend errors.'
+        : `Signed in as ${profile.full_name} (${profile.organization_name})!`,
+      syncFailed ? 'warning' : 'success'
+    );
     if (profile.role === 'donor') {
       window.location.hash = '/donor';
       setCurrentView('donor');
@@ -206,8 +408,8 @@ export function AppProvider({ children }) {
   };
 
   // Switch persona (for demo logins)
-  const switchProfile = (profile) => {
-    login(profile);
+  const switchProfile = profile => {
+    return login(profile);
   };
 
   // Get current effective time (actual time + fast-forward offset)
@@ -287,6 +489,42 @@ export function AppProvider({ children }) {
     return () => clearInterval(interval);
   }, [virtualTimeOffset]);
 
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return undefined;
+
+    const expireSharedDonations = async () => {
+      try {
+        const now = new Date(getEffectiveNow()).toISOString();
+        const { error: handshakeError } = await supabase
+          .from('donations')
+          .update({
+            status: 'available',
+            requested_by_acceptor_id: null,
+            requested_by_acceptor_name: null,
+            requested_by_acceptor_phone: null,
+            approval_deadline: null
+          })
+          .eq('status', 'pending_donor_approval')
+          .lt('approval_deadline', now);
+        if (handshakeError) throw handshakeError;
+
+        const { error: shelfLifeError } = await supabase
+          .from('donations')
+          .update({ status: 'expired' })
+          .eq('status', 'available')
+          .lt('pickup_window_deadline', now);
+        if (shelfLifeError) throw shelfLifeError;
+      } catch (error) {
+        console.error('Could not update expired shared donations:', error);
+        showAuthAlert(`Expired donation data could not be updated: ${error.message || 'Please try again.'}`, 'warning');
+      }
+    };
+
+    expireSharedDonations();
+    const interval = setInterval(expireSharedDonations, 30000);
+    return () => clearInterval(interval);
+  }, [virtualTimeOffset, showAuthAlert]);
+
   // Compute global live impact statistics
   const impactStats = donations.reduce(
     (acc, d) => {
@@ -304,190 +542,282 @@ export function AppProvider({ children }) {
   // 5-STAGE HANDSHAKE STATE MACHINE ACTIONS
   // -------------------------------------------------------------
 
+  const getBackendProfileId = async profile => {
+    if (!isSupabaseConfigured || !supabase) return profile.id;
+    const backendId = profile.backend_id || await syncBackendProfile(profile);
+    if (profile.backend_id !== backendId) {
+      setAuthUser(current => current?.id === profile.id
+        ? { ...current, backend_id: backendId }
+        : current);
+    }
+    return backendId;
+  };
+
+  const saveDonationUpdate = async (donationId, databaseChanges, localChanges, filters = {}) => {
+    try {
+      if (isSupabaseConfigured && supabase) {
+        let query = supabase.from('donations').update(databaseChanges).eq('id', donationId);
+        Object.entries(filters).forEach(([column, value]) => {
+          if (column.endsWith('_gt')) {
+            query = query.gt(column.slice(0, -3), value);
+          } else {
+            query = query.eq(column, value);
+          }
+        });
+        const { data, error } = await query.select('id');
+        if (error) throw error;
+        if (!data?.length) {
+          throw new Error('This listing changed or was claimed by another NGO. Refresh the feed and try again.');
+        }
+      }
+
+      setDonations(previous => previous.map(donation =>
+        donation.id === donationId ? { ...donation, ...localChanges } : donation
+      ));
+      return true;
+    } catch (error) {
+      console.error('Could not update donation:', error);
+      showAuthAlert(error.message || 'The donation update failed. Please refresh and try again.', 'warning');
+      await refreshDonations();
+      return false;
+    }
+  };
+
+  const reportOwnershipError = () => {
+    showAuthAlert('This listing is not owned by the signed-in account.', 'warning');
+    return false;
+  };
+
   // STAGE 1: Post Surplus Food -> 'available'
-  const postDonation = async (donationData) => {
+  const postDonation = async donationData => {
     if (!authUser || authUser.role !== 'donor') {
       showAuthAlert('Only logged-in Donors can post surplus food.', 'warning');
       return null;
     }
 
+    const quantityKg = Number(donationData.quantity_kg);
+    const servings = Number.parseInt(donationData.quantity_servings, 10);
+    const shelfHours = Number(donationData.shelf_life_hours);
+    const foodName = donationData.food_name?.trim();
+    if (!foodName || !Number.isFinite(quantityKg) || quantityKg <= 0 ||
+      !Number.isInteger(servings) || servings <= 0 ||
+      !Number.isFinite(shelfHours) || shelfHours <= 0 || shelfHours > 72) {
+      showAuthAlert('Enter a food name, positive quantity and servings, and a shelf-life between 0 and 72 hours.', 'warning');
+      return null;
+    }
+
     const now = getEffectiveNow();
-    const shelfHours = parseFloat(donationData.shelf_life_hours) || 4;
     const deadlineMs = now + (shelfHours * 60 * 60 * 1000);
 
     const newDonation = {
-      id: `don-${Date.now()}`,
+      id: crypto.randomUUID(),
       donor_id: authUser.id,
+      donor_email: authUser.email,
       donor_name: authUser.full_name,
-      donor_phone: authUser.phone || '+91 98140 22345',
+      donor_phone: donationData.contact_phone?.trim() || authUser.phone || '',
       donor_org: authUser.organization_name,
-      food_name: donationData.food_name,
+      food_name: foodName,
       category: donationData.category,
-      quantity_kg: parseFloat(donationData.quantity_kg),
-      quantity_servings: parseInt(donationData.quantity_servings, 10),
+      quantity_kg: quantityKg,
+      quantity_servings: servings,
       prepared_time: new Date(now).toISOString(),
       shelf_life_hours: shelfHours,
       pickup_window_deadline: new Date(deadlineMs).toISOString(),
       notes: donationData.notes || '',
-      latitude: donationData.latitude || userLocation.lat,
-      longitude: donationData.longitude || userLocation.lng,
+      latitude: Number.isFinite(Number(donationData.latitude)) ? Number(donationData.latitude) : userLocation.lat,
+      longitude: Number.isFinite(Number(donationData.longitude)) ? Number(donationData.longitude) : userLocation.lng,
       address: donationData.address || userLocation.address,
       status: 'available',
       created_at: new Date(now).toISOString()
     };
 
-    setDonations(prev => [newDonation, ...prev]);
-
     if (isSupabaseConfigured && supabase) {
       try {
-        await supabase.from('donations').insert([newDonation]);
-      } catch (err) {
-        console.warn('Supabase insert warning:', err);
+        const backendId = await getBackendProfileId(authUser);
+        const databaseDonation = { ...newDonation, donor_id: backendId };
+        delete databaseDonation.donor_email;
+        const { error } = await supabase.from('donations').insert([databaseDonation]);
+        if (error) throw error;
+      } catch (error) {
+        console.error('Could not publish donation:', error);
+        showAuthAlert(`Food could not be shared with NGOs: ${error.message || 'Please try again.'}`, 'warning');
+        return null;
       }
     }
 
+    setDonations(previous => [newDonation, ...previous]);
     return newDonation;
   };
 
   // STAGE 2: Acceptor taps "Accepted / Request Pickup" -> 'pending_donor_approval'
-  const requestPickup = async (donationId) => {
+  const requestPickup = async donationId => {
     if (!authUser || authUser.role !== 'acceptor') {
       showAuthAlert('Only verified Acceptors / NGOs can request pickup.', 'warning');
-      return;
+      return false;
     }
 
     const now = getEffectiveNow();
     const donation = donations.find(d => d.id === donationId);
-    if (!donation) return;
+    if (!donation || donation.status !== 'available') {
+      showAuthAlert('This food listing is no longer available.', 'warning');
+      await refreshDonations();
+      return false;
+    }
 
     const remainingShelfLifeMs = new Date(donation.pickup_window_deadline).getTime() - now;
+    if (!Number.isFinite(remainingShelfLifeMs) || remainingShelfLifeMs <= 0) {
+      showAuthAlert('This listing has passed its safe pickup window.', 'warning');
+      await refreshDonations();
+      return false;
+    }
     const oneHourMs = 60 * 60 * 1000;
-    const approvalWindowMs = Math.max(5 * 60 * 1000, Math.min(oneHourMs, remainingShelfLifeMs));
+    const approvalWindowMs = Math.min(oneHourMs, remainingShelfLifeMs);
     const approvalDeadline = new Date(now + approvalWindowMs).toISOString();
+    const request = {
+      status: 'pending_donor_approval',
+      requested_by_acceptor_id: authUser.id,
+      requested_by_acceptor_email: authUser.email,
+      requested_by_acceptor_name: `${authUser.organization_name} (${authUser.full_name})`,
+      requested_by_acceptor_phone: authUser.phone,
+      approval_deadline: approvalDeadline
+    };
 
-    setDonations(prev =>
-      prev.map(d =>
-        d.id === donationId
-          ? {
-              ...d,
-              status: 'pending_donor_approval',
-              requested_by_acceptor_id: authUser.id,
-              requested_by_acceptor_name: `${authUser.organization_name} (${authUser.full_name})`,
-              requested_by_acceptor_phone: authUser.phone,
-              approval_deadline: approvalDeadline
-            }
-          : d
-      )
-    );
-
-    if (isSupabaseConfigured && supabase) {
+    let backendId = authUser.id;
+    if (isSupabaseConfigured) {
       try {
-        await supabase.from('donations').update({
-          status: 'pending_donor_approval',
-          requested_by_acceptor_id: authUser.id,
-          requested_by_acceptor_name: `${authUser.organization_name} (${authUser.full_name})`,
-          requested_by_acceptor_phone: authUser.phone,
-          approval_deadline: approvalDeadline
-        }).eq('id', donationId);
-      } catch (err) {
-        console.warn('Supabase update warning:', err);
+        backendId = await getBackendProfileId(authUser);
+      } catch (error) {
+        console.error('Could not sync acceptor profile:', error);
+        showAuthAlert(`Your NGO account could not be synced: ${error.message || 'Please try again.'}`, 'warning');
+        return false;
       }
     }
+
+    const databaseRequest = { ...request };
+    delete databaseRequest.requested_by_acceptor_email;
+    return saveDonationUpdate(
+      donationId,
+      { ...databaseRequest, requested_by_acceptor_id: backendId },
+      request,
+      { status: 'available', pickup_window_deadline_gt: new Date(now).toISOString() }
+    );
   };
 
   // STAGE 3: Donor confirms request -> 'reserved' (Visibility Lock)
-  const confirmPickupRequest = async (donationId) => {
-    const now = getEffectiveNow();
-    setDonations(prev =>
-      prev.map(d =>
-        d.id === donationId
-          ? {
-              ...d,
-              status: 'reserved',
-              reserved_at: new Date(now).toISOString()
-            }
-          : d
-      )
-    );
+  const confirmPickupRequest = async donationId => {
+    const donation = donations.find(item => item.id === donationId);
+    if (!authUser || authUser.role !== 'donor' || !donation ||
+      (donation.donor_id !== authUser.id && donation.donor_id !== authUser.backend_id &&
+        donation.donor_email !== authUser.email)) {
+      return reportOwnershipError();
+    }
+    if (donation.status !== 'pending_donor_approval') return false;
 
-    if (isSupabaseConfigured && supabase) {
+    const now = getEffectiveNow();
+    let backendId = authUser.id;
+    if (isSupabaseConfigured) {
       try {
-        await supabase.from('donations').update({
-          status: 'reserved',
-          reserved_at: new Date(now).toISOString()
-        }).eq('id', donationId);
-      } catch (err) {
-        console.warn('Supabase update warning:', err);
+        backendId = await getBackendProfileId(authUser);
+      } catch (error) {
+        showAuthAlert(`Your donor account could not be synced: ${error.message || 'Please try again.'}`, 'warning');
+        return false;
       }
     }
+
+    const reservedAt = new Date(now).toISOString();
+    return saveDonationUpdate(
+      donationId,
+      { status: 'reserved', reserved_at: reservedAt },
+      { status: 'reserved', reserved_at: reservedAt },
+      { donor_id: backendId, status: 'pending_donor_approval' }
+    );
   };
 
   // Donor declines request -> reverts to 'available'
-  const declinePickupRequest = async (donationId) => {
-    setDonations(prev =>
-      prev.map(d =>
-        d.id === donationId
-          ? {
-              ...d,
-              status: 'available',
-              requested_by_acceptor_id: null,
-              requested_by_acceptor_name: null,
-              requested_by_acceptor_phone: null,
-              approval_deadline: null
-            }
-          : d
-      )
-    );
+  const declinePickupRequest = async donationId => {
+    const donation = donations.find(item => item.id === donationId);
+    if (!authUser || authUser.role !== 'donor' || !donation ||
+      (donation.donor_id !== authUser.id && donation.donor_id !== authUser.backend_id &&
+        donation.donor_email !== authUser.email)) {
+      return reportOwnershipError();
+    }
+    if (donation.status !== 'pending_donor_approval') return false;
 
-    if (isSupabaseConfigured && supabase) {
+    let backendId = authUser.id;
+    if (isSupabaseConfigured) {
       try {
-        await supabase.from('donations').update({
-          status: 'available',
-          requested_by_acceptor_id: null,
-          requested_by_acceptor_name: null,
-          requested_by_acceptor_phone: null,
-          approval_deadline: null
-        }).eq('id', donationId);
-      } catch (err) {
-        console.warn('Supabase update warning:', err);
+        backendId = await getBackendProfileId(authUser);
+      } catch (error) {
+        showAuthAlert(`Your donor account could not be synced: ${error.message || 'Please try again.'}`, 'warning');
+        return false;
       }
     }
+
+    const changes = {
+      status: 'available',
+      requested_by_acceptor_id: null,
+      requested_by_acceptor_email: null,
+      requested_by_acceptor_name: null,
+      requested_by_acceptor_phone: null,
+      approval_deadline: null
+    };
+    const databaseChanges = { ...changes };
+    delete databaseChanges.requested_by_acceptor_email;
+    return saveDonationUpdate(
+      donationId,
+      databaseChanges,
+      changes,
+      { donor_id: backendId, status: 'pending_donor_approval' }
+    );
   };
 
   // STAGE 4: Donor taps "Order Picked Up" at handover -> 'picked_up'
-  const markPickedUp = async (donationId) => {
+  const markPickedUp = async donationId => {
+    const donation = donations.find(item => item.id === donationId);
+    if (!authUser || authUser.role !== 'donor' || !donation ||
+      (donation.donor_id !== authUser.id && donation.donor_id !== authUser.backend_id &&
+        donation.donor_email !== authUser.email)) {
+      return reportOwnershipError();
+    }
+    if (donation.status !== 'reserved') return false;
+
     const now = getEffectiveNow();
     const proofDeadlineMs = now + (48 * 60 * 60 * 1000);
     const proofDeadline = new Date(proofDeadlineMs).toISOString();
-
-    setDonations(prev =>
-      prev.map(d =>
-        d.id === donationId
-          ? {
-              ...d,
-              status: 'picked_up',
-              picked_up_at: new Date(now).toISOString(),
-              proof_deadline: proofDeadline
-            }
-          : d
-      )
-    );
-
-    if (isSupabaseConfigured && supabase) {
+    let backendId = authUser.id;
+    if (isSupabaseConfigured) {
       try {
-        await supabase.from('donations').update({
-          status: 'picked_up',
-          picked_up_at: new Date(now).toISOString(),
-          proof_deadline: proofDeadline
-        }).eq('id', donationId);
-      } catch (err) {
-        console.warn('Supabase update warning:', err);
+        backendId = await getBackendProfileId(authUser);
+      } catch (error) {
+        showAuthAlert(`Your donor account could not be synced: ${error.message || 'Please try again.'}`, 'warning');
+        return false;
       }
     }
+
+    const changes = {
+      status: 'picked_up',
+      picked_up_at: new Date(now).toISOString(),
+      proof_deadline: proofDeadline
+    };
+    return saveDonationUpdate(
+      donationId,
+      changes,
+      changes,
+      { donor_id: backendId, status: 'reserved' }
+    );
   };
 
   // STAGE 5: Acceptor uploads distribution photo & beneficiary count -> 'verified'
   const verifyDonation = async (donationId, proofPayload) => {
+    const donation = donations.find(item => item.id === donationId);
+    if (!authUser || authUser.role !== 'acceptor' || !donation ||
+      (donation.requested_by_acceptor_id !== authUser.id &&
+        donation.requested_by_acceptor_id !== authUser.backend_id &&
+        donation.requested_by_acceptor_email !== authUser.email)) {
+      return reportOwnershipError();
+    }
+    if (donation.status !== 'picked_up') return false;
+
     const now = getEffectiveNow();
     const proofData = {
       photo_url: proofPayload.photoUrl || 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=800&q=80',
@@ -496,37 +826,42 @@ export function AppProvider({ children }) {
       verified_at: new Date(now).toISOString()
     };
 
-    setDonations(prev =>
-      prev.map(d =>
-        d.id === donationId
-          ? {
-              ...d,
-              status: 'verified',
-              verified_at: new Date(now).toISOString(),
-              proof_data: proofData
-            }
-          : d
-      )
-    );
-
-    if (isSupabaseConfigured && supabase) {
+    let backendId = authUser.id;
+    if (isSupabaseConfigured) {
       try {
-        await supabase.from('donations').update({
-          status: 'verified',
-          verified_at: new Date(now).toISOString()
-        }).eq('id', donationId);
-
-        await supabase.from('impact_proofs').insert([{
-          donation_id: donationId,
-          acceptor_id: authUser?.id || 'acceptor-1',
-          photo_url: proofData.photo_url,
-          beneficiary_count: proofData.beneficiary_count,
-          distribution_notes: proofData.distribution_notes
-        }]);
-      } catch (err) {
-        console.warn('Supabase verification warning:', err);
+        backendId = await getBackendProfileId(authUser);
+      } catch (error) {
+        showAuthAlert(`Your NGO account could not be synced: ${error.message || 'Please try again.'}`, 'warning');
+        return false;
       }
     }
+
+    if (isSupabaseConfigured && supabase) {
+      const { error } = await supabase.from('impact_proofs').upsert([{
+        donation_id: donationId,
+        acceptor_id: backendId,
+        photo_url: proofData.photo_url,
+        beneficiary_count: proofData.beneficiary_count,
+        distribution_notes: proofData.distribution_notes
+      }], { onConflict: 'donation_id' });
+      if (error) {
+        console.error('Could not save distribution proof:', error);
+        showAuthAlert(`Distribution proof could not sync, so the donation remains picked up: ${error.message}`, 'warning');
+        return false;
+      }
+    }
+
+    const verifiedAt = new Date(now).toISOString();
+    const saved = await saveDonationUpdate(
+      donationId,
+      { status: 'verified', verified_at: verifiedAt },
+      { status: 'verified', verified_at: verifiedAt, proof_data: proofData },
+      { requested_by_acceptor_id: backendId, status: 'picked_up' }
+    );
+    if (!saved) return false;
+
+    if (isSupabaseConfigured) await refreshDonations();
+    return true;
   };
 
   return (
@@ -541,6 +876,9 @@ export function AppProvider({ children }) {
         showAuthAlert,
         clearAuthAlert,
         donations,
+        isSharedDataEnabled: isSupabaseConfigured,
+        isSyncingDonations,
+        refreshDonations,
         userLocation,
         setUserLocation,
         isLocating,

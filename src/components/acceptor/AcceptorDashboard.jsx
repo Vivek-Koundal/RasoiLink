@@ -19,6 +19,10 @@ export default function AcceptorDashboard() {
     userLocation, 
     isLocating, 
     refreshUserLocation, 
+    refreshDonations,
+    isSyncingDonations,
+    isSharedDataEnabled,
+    virtualTimeOffset,
     selectedDonationId, 
     navigateTo 
   } = useApp();
@@ -34,15 +38,23 @@ export default function AcceptorDashboard() {
   // STRICT DATA ISOLATION:
   // 1. Available surplus donations open to all NGOs
   const availableDonations = useMemo(() => {
-    return donations.filter(d => d.status === 'available');
-  }, [donations]);
+    const now = Date.now() + virtualTimeOffset;
+    return donations.filter(d =>
+      d.status === 'available' &&
+      new Date(d.pickup_window_deadline).getTime() > now
+    );
+  }, [donations, virtualTimeOffset]);
 
   // 2. My Active Pickups (Stage 2, 3, 4) - Strictly scoped to this logged-in NGO
   const myActivePickups = useMemo(() => {
     return donations.filter(d => 
       authUser &&
       (d.status === 'pending_donor_approval' || d.status === 'reserved' || d.status === 'picked_up') &&
-      d.requested_by_acceptor_id === authUser.id
+      (
+        d.requested_by_acceptor_id === authUser.id ||
+        d.requested_by_acceptor_id === authUser.backend_id ||
+        d.requested_by_acceptor_email === authUser.email
+      )
     );
   }, [donations, authUser]);
 
@@ -51,7 +63,11 @@ export default function AcceptorDashboard() {
     return donations.filter(d => 
       authUser &&
       d.status === 'verified' &&
-      d.requested_by_acceptor_id === authUser.id
+      (
+        d.requested_by_acceptor_id === authUser.id ||
+        d.requested_by_acceptor_id === authUser.backend_id ||
+        d.requested_by_acceptor_email === authUser.email
+      )
     );
   }, [donations, authUser]);
 
@@ -134,15 +150,24 @@ export default function AcceptorDashboard() {
 
           <div className="flex items-center gap-2 shrink-0">
             <button
-              onClick={refreshUserLocation}
-              disabled={isLocating}
+              onClick={() => {
+                refreshUserLocation();
+                refreshDonations();
+              }}
+              disabled={isLocating || isSyncingDonations}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-blue-600 ${isLocating ? 'animate-spin' : ''}`} />
-              <span>Refresh Nearby Feed</span>
+              <RefreshCw className={`w-3.5 h-3.5 text-blue-600 ${isLocating || isSyncingDonations ? 'animate-spin' : ''}`} />
+              <span>{isSyncingDonations ? 'Refreshing...' : 'Refresh Feed & Location'}</span>
             </button>
           </div>
         </div>
+
+        {!isSharedDataEnabled && (
+          <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-900">
+            Demo mode: listings are saved in this browser only. Configure Supabase to share updates across devices.
+          </p>
+        )}
 
         {/* Tabs Bar */}
         <div className="flex items-center justify-between border-b border-slate-200/90 pb-2">

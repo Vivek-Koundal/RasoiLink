@@ -123,6 +123,9 @@ ON public.impact_proofs FOR SELECT USING (true);
 CREATE POLICY "Acceptors can insert impact proofs" 
 ON public.impact_proofs FOR INSERT WITH CHECK (true);
 
+CREATE POLICY "Impact proof retries can update existing proof"
+ON public.impact_proofs FOR UPDATE USING (true) WITH CHECK (true);
+
 -- 7. Supabase Storage Bucket Setup for Proof Photos
 INSERT INTO storage.buckets (id, name, public) 
 VALUES ('food-proofs', 'food-proofs', true)
@@ -134,7 +137,7 @@ ON storage.objects FOR SELECT USING (bucket_id = 'food-proofs');
 CREATE POLICY "Allow Uploads To Food Proofs"
 ON storage.objects FOR INSERT WITH CHECK (bucket_id = 'food-proofs');
 
--- 8. Realistic Seed Data (LPU / Phagwara / Jalandhar Region: 31.2554, 75.7049)
+-- 8. Demo profiles (LPU / Phagwara / Jalandhar region)
 
 -- Seed Profiles
 INSERT INTO public.profiles (id, email, full_name, phone, role, organization_name, organization_type, latitude, longitude, address)
@@ -145,6 +148,9 @@ VALUES
     ('44444444-4444-4444-4444-444444444444', 'help@robinhoodphagwara.org', 'Amanjot Verma', '+91 98881 12345', 'acceptor', 'Robin Hood Army Phagwara Chapter', 'volunteer', 31.2501, 75.7198, 'Near Bus Stand, Phagwara, Punjab 144401')
 ON CONFLICT (id) DO NOTHING;
 
+/*
+Legacy sample food and proof rows are retained below only to identify and
+clean them from existing databases; they are not inserted into the live feed.
 -- Seed Available & Active Donations
 INSERT INTO public.donations (
     id, donor_id, donor_name, donor_phone, donor_org,
@@ -311,3 +317,29 @@ VALUES
         NOW() - INTERVAL '67 hours'
     )
 ON CONFLICT (id) DO NOTHING;
+
+*/
+
+-- Remove legacy demo donations so the shared feed only contains actual donor posts.
+DELETE FROM public.donations
+WHERE id IN (
+    'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+    'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+    'cccccccc-cccc-cccc-cccc-cccccccccccc',
+    'dddddddd-dddd-dddd-dddd-dddddddddddd',
+    'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',
+    'ffffffff-ffff-ffff-ffff-ffffffffffff'
+);
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_publication_tables
+        WHERE pubname = 'supabase_realtime'
+          AND schemaname = 'public'
+          AND tablename = 'donations'
+    ) THEN
+        ALTER PUBLICATION supabase_realtime ADD TABLE public.donations;
+    END IF;
+END $$;

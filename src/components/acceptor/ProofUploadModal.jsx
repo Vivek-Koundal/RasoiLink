@@ -4,7 +4,7 @@ import { Camera, Upload, Users, CheckCircle2, X, Sparkles, Image as ImageIcon } 
 import { useApp } from '../../context/AppContext';
 
 export default function ProofUploadModal({ donation, onClose }) {
-  const { verifyDonation } = useApp();
+  const { verifyDonation, showAuthAlert } = useApp();
 
   const [beneficiaryCount, setBeneficiaryCount] = useState(
     donation.quantity_servings ? String(donation.quantity_servings) : '60'
@@ -47,11 +47,12 @@ export default function ProofUploadModal({ donation, onClose }) {
     setIsSubmitting(true);
 
     try {
-      await verifyDonation(donation.id, {
+      const verified = await verifyDonation(donation.id, {
         photoUrl,
         beneficiaryCount: parseInt(beneficiaryCount, 10),
         notes
       });
+      if (!verified) return;
 
       // Fire celebratory confetti!
       confetti({
@@ -66,6 +67,7 @@ export default function ProofUploadModal({ donation, onClose }) {
       }, 1500);
     } catch (err) {
       console.error(err);
+      showAuthAlert(`Distribution proof could not be saved: ${err.message || 'Please try again.'}`, 'warning');
     } finally {
       setIsSubmitting(false);
     }

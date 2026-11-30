@@ -7,6 +7,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { SEED_PROFILES } from '../../lib/initialData';
 import { signInWithGoogleRole, isFirebaseConfigured } from '../../lib/firebase';
+import { isSupabaseConfigured } from '../../lib/supabase';
 import LiquidMetalButton from '../ui/liquid-metal-button';
 
 export default function TwoSplitAuth() {
@@ -50,7 +51,7 @@ export default function TwoSplitAuth() {
 
     try {
       const profile = await signInWithGoogleRole(role);
-      login(profile);
+      await login(profile);
     } catch (err) {
       console.error('Google Sign-In Error:', err);
       if (err.code === 'auth/popup-closed-by-user') {
@@ -310,6 +311,14 @@ export default function TwoSplitAuth() {
                     onChange={e => setDonorForm({ ...donorForm, orgName: e.target.value })}
                     className="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
+                  <input
+                    type="email"
+                    required={isSupabaseConfigured}
+                    placeholder="Contact Email (needed for shared listings)"
+                    value={donorForm.email}
+                    onChange={e => setDonorForm({ ...donorForm, email: e.target.value })}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                  />
                   <div className="grid grid-cols-2 gap-2">
                     <input
                       type="text"
@@ -459,6 +468,14 @@ export default function TwoSplitAuth() {
                     placeholder="NGO or Organization Name"
                     value={acceptorForm.orgName}
                     onChange={e => setAcceptorForm({ ...acceptorForm, orgName: e.target.value })}
+                    className="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+                  <input
+                    type="email"
+                    required={isSupabaseConfigured}
+                    placeholder="Organization Email (needed for shared pickups)"
+                    value={acceptorForm.email}
+                    onChange={e => setAcceptorForm({ ...acceptorForm, email: e.target.value })}
                     className="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
                   <div className="grid grid-cols-2 gap-2">

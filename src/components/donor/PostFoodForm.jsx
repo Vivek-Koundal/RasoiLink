@@ -44,7 +44,7 @@ function LocationPickerMarker({ position, setPosition }) {
 }
 
 export default function PostFoodForm({ onDone, onCancel }) {
-  const { currentUser, userLocation, postDonation, registeredNgos } = useApp();
+  const { currentUser, userLocation, postDonation, registeredNgos, showAuthAlert } = useApp();
 
   const [formData, setFormData] = useState({
     food_name: '',
@@ -77,17 +77,19 @@ export default function PostFoodForm({ onDone, onCancel }) {
 
     setIsSubmitting(true);
     try {
-      await postDonation({
+      const donation = await postDonation({
         ...formData,
         latitude: pinCoords.lat,
         longitude: pinCoords.lng
       });
+      if (!donation) return;
       setSuccessMessage(true);
       setTimeout(() => {
         if (onDone) onDone();
       }, 900);
     } catch (err) {
       console.error(err);
+      showAuthAlert(`Food listing could not be posted: ${err.message || 'Please try again.'}`, 'warning');
     } finally {
       setIsSubmitting(false);
     }

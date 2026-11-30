@@ -18,5 +18,5 @@ export const supabase = isSupabaseConfigured
 console.log(
   isSupabaseConfigured
     ? '✅ Connected to live Supabase backend'
-    : 'ℹ️ Supabase credentials not detected; running seamlessly in seeded local storage demo mode.'
+    : 'ℹ️ Supabase credentials not detected; donations stay in this browser and will not sync across devices.'
 );

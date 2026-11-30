@@ -82,7 +82,7 @@ Copy `.env.example` to `.env`:
 ```bash
 cp .env.example .env
 ```
-*(If left blank, RasoiLink runs seamlessly in seeded demo mode with complete state persistence!)*
+*(Without Supabase credentials, demo listings are stored only in this browser and do not sync across devices.)*
 
 ### 3. Run Development Server
 ```bash
@@ -99,7 +99,7 @@ npm run build
 
 ## 🗄️ Database Setup (Supabase PostgreSQL)
 
-If connecting a live Supabase instance:
+To share donor posts and pickup requests across devices:
 1. Create a project at [supabase.com](https://supabase.com).
 2. Open the **SQL Editor** in Supabase and paste the contents of `supabase/schema.sql`.
 3. It creates:
@@ -107,5 +107,9 @@ If connecting a live Supabase instance:
    - `donations` table with the 5-stage status check
    - `impact_proofs` table for stage 5 closed loop verification
    - `food-proofs` Storage bucket for photos
-   - Realistic seed data around LPU / Phagwara.
+   - Demo login profiles; no sample food listings are seeded into the shared feed.
 4. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in your `.env`.
+5. For an existing project, run `supabase/migrations/20261130_sync_donation_feed.sql` in the SQL Editor to remove the old sample listings and enable live donation updates.
+6. Restart the Vite server after changing `.env`.
+
+With Supabase configured, posts and lifecycle changes are read from the shared database and delivered through Supabase Realtime. Without it, the app clearly runs in browser-local demo mode.

@@ -8,13 +8,17 @@ import PostFoodForm from './PostFoodForm';
 import IncomingRequestCard from './IncomingRequestCard';
 
 export default function DonorDashboard() {
-  const { authUser, donations, impactStats } = useApp();
+  const { authUser, donations, impactStats, isSharedDataEnabled } = useApp();
   const [showPostForm, setShowPostForm] = useState(false);
   const [activeFilter, setActiveFilter] = useState('all');
 
   // STRICT DATA ISOLATION: The Donor ONLY sees their own posted donations (donor_id === authUser.id)
   const myDonations = donations.filter(
-    d => authUser && d.donor_id === authUser.id
+    d => authUser && (
+      d.donor_id === authUser.id ||
+      d.donor_id === authUser.backend_id ||
+      d.donor_email === authUser.email
+    )
   );
 
   const pendingRequests = myDonations.filter(d => d.status === 'pending_donor_approval');
@@ -76,6 +80,12 @@ export default function DonorDashboard() {
             <span>{showPostForm ? 'Close Form' : '+ Post Surplus Food'}</span>
           </button>
         </div>
+
+        {!isSharedDataEnabled && (
+          <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-900">
+            Demo mode: listings are saved in this browser only. Configure Supabase to share updates across devices.
+          </p>
+        )}
 
         {/* ======================================================== */}
         {/* 4 MODERN HORIZONTAL KPI STAT CARDS (Compact Strip) */}

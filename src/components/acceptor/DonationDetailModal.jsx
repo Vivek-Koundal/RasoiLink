@@ -97,9 +97,12 @@ export default function DonationDetailModal({ donationId, onBack }) {
 
   const handleRequestPickup = async () => {
     setIsRequesting(true);
-    await requestPickup(donation.id);
-    setIsRequesting(false);
-    setRequestSubmitted(true);
+    try {
+      const requested = await requestPickup(donation.id);
+      if (requested) setRequestSubmitted(true);
+    } finally {
+      setIsRequesting(false);
+    }
   };
 
   return (
