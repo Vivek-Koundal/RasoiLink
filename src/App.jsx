@@ -15,7 +15,7 @@ function AppContent() {
   useEffect(() => {
     const addRipple = (event) => {
       const button = event.target.closest('button');
-      if (!button || button.disabled) return;
+      if (!button || button.disabled || button.matches('[role="switch"]')) return;
 
       const rect = button.getBoundingClientRect();
       const ripple = document.createElement('span');

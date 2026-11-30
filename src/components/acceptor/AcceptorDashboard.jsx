@@ -62,8 +62,8 @@ function EmptyAvailableState({ hasFilters, hasNearbyListings, onClearFilters, no
             notificationsEnabled ? 'bg-emerald-600' : 'bg-slate-300'
           }`}
         >
-          <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-transform ${
-            notificationsEnabled ? 'translate-x-5' : 'translate-x-0.5'
+          <span className={`absolute left-0.5 top-0.5 z-10 size-5 rounded-full bg-white shadow transition-transform duration-200 ${
+            notificationsEnabled ? 'translate-x-5' : 'translate-x-0'
           }`} />
         </button>
       </div>
@@ -494,7 +494,7 @@ export default function AcceptorDashboard() {
                 {/* Live GPS Status Pill */}
                 <div className="md:col-span-3 flex items-center justify-end">
                   <div
-                    title={`Coordinates: ${locationCoordinates}`}
+                    title={`Place names use OpenStreetMap reverse lookup. Coordinates are shared with its public service. Coordinates: ${locationCoordinates}`}
                     className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-[11px] font-semibold"
                   >
                     <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse"></span>

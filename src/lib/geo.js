@@ -9,12 +9,99 @@ export const DEFAULT_COORDINATES = {
   address: "Lovely Professional University, Phagwara, Punjab"
 };
 
+const reverseGeocodeCache = new Map();
+let reverseGeocodeQueue = Promise.resolve();
+let lastReverseGeocodeAt = 0;
+
 export function getPlaceName(location) {
+  const resolvedName = location?.placeName?.trim();
+  if (resolvedName) return resolvedName;
+
   const address = location?.address?.trim();
-  if (!address || /^GPS\s*\(/i.test(address)) return 'Phagwara, Punjab';
+  if (!address || /^GPS\s*\(/i.test(address)) return 'Nearby area unavailable';
   if (/lovely professional university|\bLPU\b/i.test(address)) return 'LPU Campus';
   if (/phagwara/i.test(address)) return 'Phagwara, Punjab';
   return address.split(',')[0].trim() || 'Phagwara, Punjab';
+}
+
+export function reverseGeocodeLocation(location) {
+  const { lat, lng } = location;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) ||
+    lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+    return Promise.reject(new Error('Cannot look up a place name for invalid coordinates.'));
+  }
+
+  const cacheKey = `${lat.toFixed(4)},${lng.toFixed(4)}`;
+  if (reverseGeocodeCache.has(cacheKey)) {
+    return Promise.resolve({ ...location, ...reverseGeocodeCache.get(cacheKey) });
+  }
+
+  const lookup = async () => {
+    const waitMs = Math.max(0, 1000 - (Date.now() - lastReverseGeocodeAt));
+    if (waitMs > 0) await new Promise(resolve => setTimeout(resolve, waitMs));
+    lastReverseGeocodeAt = Date.now();
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 7000);
+    try {
+      const params = new URLSearchParams({
+        format: 'jsonv2',
+        lat: lat.toFixed(5),
+        lon: lng.toFixed(5),
+        zoom: '16',
+        addressdetails: '1'
+      });
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?${params.toString()}`,
+        {
+          headers: { 'Accept-Language': 'en' },
+          signal: controller.signal
+        }
+      );
+      if (!response.ok) {
+        throw new Error(`OpenStreetMap place lookup returned HTTP ${response.status}.`);
+      }
+
+      const result = await response.json();
+      const address = result.address || {};
+      const placeName = [
+        address.university,
+        address.college,
+        address.school,
+        address.hospital,
+        address.amenity,
+        address.neighbourhood,
+        address.suburb,
+        address.quarter,
+        address.road,
+        address.village,
+        address.town,
+        address.city,
+        address.city_district,
+        address.hamlet,
+        address.county,
+        result.name
+      ].find(name => typeof name === 'string' && name.trim());
+
+      if (!placeName) {
+        throw new Error('OpenStreetMap did not return a nearby place name.');
+      }
+
+      const region = address.state || address.country;
+      const resolved = {
+        placeName: placeName.trim(),
+        address: [placeName.trim(), region].filter(Boolean).join(', ')
+      };
+      reverseGeocodeCache.set(cacheKey, resolved);
+      return { ...location, ...resolved };
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  };
+
+  const pendingLookup = reverseGeocodeQueue.then(lookup);
+  reverseGeocodeQueue = pendingLookup.catch(() => {});
+  return pendingLookup;
 }
 
 /**

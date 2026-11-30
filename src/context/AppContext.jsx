@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { DEMO_DONATION_IDS, INITIAL_DONATIONS, REGISTERED_NGOS } from '../lib/initialData';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { signOutFirebase } from '../lib/firebase';
-import { getUserLocation, DEFAULT_COORDINATES } from '../lib/geo';
+import { getUserLocation, reverseGeocodeLocation, DEFAULT_COORDINATES } from '../lib/geo';
 
 const AppContext = createContext();
 const DONATIONS_STORAGE_KEY = 'rasoilink_donations';
@@ -442,9 +442,20 @@ export function AppProvider({ children }) {
     setIsLocating(true);
     try {
       const loc = await getUserLocation();
-      setUserLocation(loc);
+      if (loc.accuracy !== undefined) {
+        try {
+          setUserLocation(await reverseGeocodeLocation(loc));
+        } catch (error) {
+          console.error('Could not look up a nearby place name:', error);
+          setUserLocation(loc);
+          showAuthAlert('Could not resolve a nearby place name. The map will still use your location.', 'warning');
+        }
+      } else {
+        setUserLocation(loc);
+      }
     } catch (e) {
       console.error('Error fetching location:', e);
+      showAuthAlert('Your location could not be refreshed. Please try again.', 'warning');
     } finally {
       setIsLocating(false);
     }
