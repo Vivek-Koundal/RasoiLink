@@ -1,16 +1,19 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   PlusCircle, Utensils, Clock, CheckCircle2, PackageCheck, AlertTriangle, 
-  MapPin, Flame, Users, Building2, ChevronRight, Phone
+  MapPin, Flame, Users, Building2, ChevronDown, Phone
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { useApp } from '../../context/AppContext';
 import PostFoodForm from './PostFoodForm';
 import IncomingRequestCard from './IncomingRequestCard';
+import { Dropdown } from '../ui/dropdown';
 
 export default function DonorDashboard() {
   const { authUser, donations, impactStats, isSharedDataEnabled } = useApp();
   const [showPostForm, setShowPostForm] = useState(false);
   const [activeFilter, setActiveFilter] = useState('all');
+  const [showCompletedListings, setShowCompletedListings] = useState(false);
 
   // STRICT DATA ISOLATION: The Donor ONLY sees their own posted donations (donor_id === authUser.id)
   const myDonations = donations.filter(
@@ -25,6 +28,8 @@ export default function DonorDashboard() {
   const activeAvailable = myDonations.filter(d => d.status === 'available');
   const inTransit = myDonations.filter(d => d.status === 'reserved' || d.status === 'picked_up');
   const verifiedListings = myDonations.filter(d => d.status === 'verified');
+  const hasActiveListings = pendingRequests.length > 0 || activeAvailable.length > 0 || inTransit.length > 0;
+  const completedOnly = verifiedListings.length > 0 && !hasActiveListings;
 
   // Verified metrics for this specific kitchen
   const myVerifiedKg = verifiedListings.reduce((sum, d) => sum + (Number(d.quantity_kg) || 0), 0);
@@ -44,6 +49,13 @@ export default function DonorDashboard() {
         return myDonations;
     }
   };
+
+  useEffect(() => {
+    if (hasActiveListings) setShowCompletedListings(false);
+  }, [hasActiveListings]);
+
+  const shouldCollapseCompleted = completedOnly && (activeFilter === 'all' || activeFilter === 'verified');
+  const filteredListings = getFilteredList();
 
   return (
     <div className="dashboard-page glassy-dashboard glassy-dashboard--donor min-h-screen bg-[#F8FAFC] py-5 px-4 sm:px-6 lg:px-8">
@@ -221,70 +233,61 @@ export default function DonorDashboard() {
               <p className="text-[12px] text-slate-500">Follow each listing from pickup request to delivery confirmation.</p>
             </div>
 
-            {/* Filter Segmented Pills */}
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-              <button
-                onClick={() => setActiveFilter('all')}
-                className={`px-3 py-1 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
-                  activeFilter === 'all'
-                    ? 'bg-slate-900 text-white shadow-2xs'
-                    : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-                }`}
-              >
-                All ({myDonations.length})
-              </button>
-
-              <button
-                onClick={() => setActiveFilter('pending')}
-                className={`px-3 py-1 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition-all ${
-                  activeFilter === 'pending'
-                    ? 'bg-amber-600 text-white shadow-2xs'
-                    : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-                }`}
-              >
-                Needs reply ({pendingRequests.length})
-                {pendingRequests.length > 0 && (
-                  <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
-                )}
-              </button>
-
-              <button
-                onClick={() => setActiveFilter('available')}
-                className={`px-3 py-1 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
-                  activeFilter === 'available'
-                    ? 'bg-emerald-600 text-white shadow-2xs'
-                    : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-                }`}
-              >
-                Available ({activeAvailable.length})
-              </button>
-
-              <button
-                onClick={() => setActiveFilter('transit')}
-                className={`px-3 py-1 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
-                  activeFilter === 'transit'
-                    ? 'bg-blue-600 text-white shadow-2xs'
-                    : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-                }`}
-              >
-                In progress ({inTransit.length})
-              </button>
-
-              <button
-                onClick={() => setActiveFilter('verified')}
-                className={`px-3 py-1 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
-                  activeFilter === 'verified'
-                    ? 'bg-teal-600 text-white shadow-2xs'
-                    : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-                }`}
-              >
-                Completed ({verifiedListings.length})
-              </button>
-            </div>
+            <Dropdown
+              label="Filter food listings"
+              value={activeFilter}
+              onChange={setActiveFilter}
+              className="w-full sm:w-56"
+              items={[
+                { value: 'all', label: 'All listings', hint: String(myDonations.length) },
+                { value: 'pending', label: 'Needs reply', hint: String(pendingRequests.length) },
+                { value: 'available', label: 'Available', hint: String(activeAvailable.length) },
+                { value: 'transit', label: 'In progress', hint: String(inTransit.length) },
+                { value: 'verified', label: 'Completed', hint: String(verifiedListings.length) }
+              ]}
+            />
           </div>
 
           {/* Dense Cards Grid */}
-          {getFilteredList().length === 0 ? (
+          {shouldCollapseCompleted ? (
+            <div className="rounded-2xl border border-teal-200 bg-teal-50/70 px-4 py-3">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold text-teal-950">
+                    All listings are completed
+                  </p>
+                  <p className="text-[11px] text-teal-800">
+                    {verifiedListings.length} completed listing{verifiedListings.length === 1 ? '' : 's'} hidden to keep the dashboard focused.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-expanded={showCompletedListings}
+                  onClick={() => setShowCompletedListings(value => !value)}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-teal-200 bg-white px-3 py-2 text-xs font-bold text-teal-900 transition-colors hover:bg-teal-100"
+                >
+                  {showCompletedListings ? 'Hide listings' : 'Show listings'}
+                  <ChevronDown className={`size-3.5 transition-transform duration-200 ${showCompletedListings ? 'rotate-180' : ''}`} />
+                </button>
+              </div>
+              <AnimatePresence initial={false}>
+                {showCompletedListings && (
+                  <motion.div
+                    key="completed-listings"
+                    initial={{ opacity: 0, height: 0, y: -6 }}
+                    animate={{ opacity: 1, height: 'auto', y: 0 }}
+                    exit={{ opacity: 0, height: 0, y: -6 }}
+                    transition={{ duration: 0.2 }}
+                    className="grid grid-cols-1 gap-3.5 overflow-hidden pt-3 md:grid-cols-2"
+                  >
+                    {verifiedListings.map(donation => (
+                      <IncomingRequestCard key={donation.id} donation={donation} />
+                    ))}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          ) : filteredListings.length === 0 ? (
             <div className="bg-white rounded-3xl border border-dashed border-slate-300 p-8 text-center space-y-2">
               <div className="w-10 h-10 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
                 <Utensils className="w-5 h-5" />
@@ -296,7 +299,7 @@ export default function DonorDashboard() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              {getFilteredList().map(donation => (
+              {filteredListings.map(donation => (
                 <IncomingRequestCard key={donation.id} donation={donation} />
               ))}
             </div>
