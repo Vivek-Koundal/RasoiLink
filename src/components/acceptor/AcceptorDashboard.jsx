@@ -10,6 +10,7 @@ import SurplusFoodCard from './SurplusFoodCard';
 import DonationDetailModal from './DonationDetailModal';
 import ProofUploadModal from './ProofUploadModal';
 import TimerBadge from '../common/TimerBadge';
+import { Dropdown } from '../ui/dropdown';
 import { getHaversineDistance, calculateSmartMatchScore } from '../../lib/geo';
 
 export default function AcceptorDashboard() {
@@ -267,17 +268,19 @@ export default function AcceptorDashboard() {
 
                 {/* Category Dropdown */}
                 <div className="md:col-span-3">
-                  <select
+                  <Dropdown
+                    label="Filter by category"
                     value={selectedCategory}
-                    onChange={e => setSelectedCategory(e.target.value)}
-                    className="w-full text-xs px-2.5 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white font-semibold"
-                  >
-                    <option value="All">All Categories</option>
-                    <option value="Cooked Meal">Cooked Meals</option>
-                    <option value="Raw Ingredients">Raw Ingredients / Veg</option>
-                    <option value="Bakery">Bakery & Breads</option>
-                    <option value="Packaged">Packaged Goods</option>
-                  </select>
+                    onChange={setSelectedCategory}
+                    className="w-full"
+                    items={[
+                      { value: 'All', label: 'All Categories' },
+                      { value: 'Cooked Meal', label: 'Cooked Meals' },
+                      { value: 'Raw Ingredients', label: 'Raw Ingredients / Veg' },
+                      { value: 'Bakery', label: 'Bakery & Breads' },
+                      { value: 'Packaged', label: 'Packaged Goods' }
+                    ]}
+                  />
                 </div>
 
                 {/* Live GPS Status Pill */}
