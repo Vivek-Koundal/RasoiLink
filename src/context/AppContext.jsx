@@ -636,8 +636,15 @@ export function AppProvider({ children }) {
         const backendId = await getBackendProfileId(authUser);
         const databaseDonation = { ...newDonation, donor_id: backendId };
         delete databaseDonation.donor_email;
-        const { error } = await supabase.from('donations').insert([databaseDonation]);
+        const { data: insertedDonation, error } = await supabase
+          .from('donations')
+          .insert([databaseDonation])
+          .select('id')
+          .single();
         if (error) throw error;
+        if (!insertedDonation || insertedDonation.id !== newDonation.id) {
+          throw new Error('Supabase did not confirm that the food listing is visible to other users.');
+        }
       } catch (error) {
         console.error('Could not publish donation:', error);
         showAuthAlert(`Food could not be shared with NGOs: ${error.message || 'Please try again.'}`, 'warning');
