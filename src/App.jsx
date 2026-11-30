@@ -4,6 +4,7 @@ import RasoiLinkHero from './components/RasoiLinkHero';
 import Navbar from './components/common/Navbar';
 import AuthToast from './components/common/AuthToast';
 import RoleLoginPage from './components/RoleLoginPage';
+import RasoiLinkScrollIntro from './components/RasoiLinkScrollIntro';
 import DonorDashboard from './components/donor/DonorDashboard';
 import AcceptorDashboard from './components/acceptor/AcceptorDashboard';
 import DonationDetailModal from './components/acceptor/DonationDetailModal';
@@ -32,7 +33,6 @@ function AppContent() {
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800 antialiased selection:bg-emerald-100 selection:text-emerald-950">
-      
       {/* 1. Global Auth Guard Toast Notification */}
       <AuthToast />
 
@@ -76,13 +76,13 @@ function AppContent() {
           </div>
         </div>
       </footer>
-
     </div>
   );
 }
 
 export default function App() {
   const { authUser } = useApp();
+  const [hasReachedPortalSelection, setHasReachedPortalSelection] = useState(false);
   const [selectedRole, setSelectedRole] = useState(() => {
     const route = window.location.hash.replace(/^#\/?/, '');
     if (route === 'login/donor') return 'donor';
@@ -104,11 +104,13 @@ export default function App() {
   }, []);
 
   const selectRole = role => {
+    setHasReachedPortalSelection(true);
     setSelectedRole(role);
     window.location.hash = `/login/${role}`;
   };
 
   const returnToRoleSelection = () => {
+    setHasReachedPortalSelection(true);
     setSelectedRole(null);
     window.location.hash = '/';
   };
@@ -119,5 +121,10 @@ export default function App() {
     return <RoleLoginPage role={selectedRole} onBack={returnToRoleSelection} />;
   }
 
-  return <RasoiLinkHero onSelectRole={selectRole} />;
+  return (
+    <>
+      {!hasReachedPortalSelection && <RasoiLinkScrollIntro />}
+      <RasoiLinkHero onSelectRole={selectRole} />
+    </>
+  );
 }
