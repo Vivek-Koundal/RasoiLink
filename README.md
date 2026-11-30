@@ -108,7 +108,7 @@ To share donor posts and pickup requests across devices:
    - `impact_proofs` table for stage 5 closed loop verification
    - `food-proofs` Storage bucket for photos
    - Demo login profiles; no sample food listings are seeded into the shared feed.
-4. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in your `.env`.
+4. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in your `.env` (or `VITE_SUPABASE_ANON_KEY` for older projects). Never use a Supabase secret/service-role key in the browser app.
 5. For an existing project, run `supabase/migrations/20261130_sync_donation_feed.sql` in the SQL Editor to remove the old sample listings and enable live donation updates.
 6. Restart the Vite server after changing `.env`.
 
