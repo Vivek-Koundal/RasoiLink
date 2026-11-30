@@ -4,6 +4,7 @@ import { PlusCircle, Clock, MapPin, AlertCircle, Building2, Phone, Check, Shield
 import { useApp } from '../../context/AppContext';
 import { getHaversineDistance } from '../../lib/geo';
 import { draggableDonorPin, ngoStationIcon } from '../../lib/leafletIcons';
+import { Dropdown } from '../ui/dropdown';
 
 // Subcomponent to capture map click and update pin coordinates
 function LocationPickerMarker({ position, setPosition }) {
@@ -165,16 +166,18 @@ export default function PostFoodForm({ onDone, onCancel }) {
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                     Category *
                   </label>
-                  <select
+                  <Dropdown
+                    label="Food category"
                     value={formData.category}
-                    onChange={e => setFormData({ ...formData, category: e.target.value })}
-                    className="w-full text-xs px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white"
-                  >
-                    <option value="Cooked Meal">Cooked Meal</option>
-                    <option value="Raw Ingredients">Raw Ingredients</option>
-                    <option value="Bakery">Bakery & Breads</option>
-                    <option value="Packaged">Packaged Goods</option>
-                  </select>
+                    onChange={category => setFormData({ ...formData, category })}
+                    className="w-full"
+                    items={[
+                      { value: 'Cooked Meal', label: 'Cooked Meal' },
+                      { value: 'Raw Ingredients', label: 'Raw Ingredients' },
+                      { value: 'Bakery', label: 'Bakery & Breads' },
+                      { value: 'Packaged', label: 'Packaged Goods' }
+                    ]}
+                  />
                 </div>
 
                 <div>
