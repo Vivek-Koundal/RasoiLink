@@ -8,48 +8,111 @@ interface RoleLoginPageProps {
   onBack: () => void
 }
 
+const foodStories = [
+  {
+    src: '/login-community-meals.jpg',
+    alt: 'Children sharing a meal together',
+  },
+  {
+    src: '/login-shared-grains.jpg',
+    alt: 'Hands sharing grains for a community meal',
+  },
+  {
+    src: '/login-food-sharing.jpg',
+    alt: 'A meal being passed from one person to another',
+  },
+  {
+    src: '/login-serving-meal.jpg',
+    alt: 'A warm meal being served',
+  },
+]
+
 export default function RoleLoginPage({ role, onBack }: RoleLoginPageProps) {
-  const roleLabel = role === 'donor' ? 'Donor Kitchen' : 'Acceptor / NGO'
+  const isDonor = role === 'donor'
 
   return (
-    <div className="role-login-page min-h-screen bg-slate-50 text-slate-800">
+    <div className="role-login-page">
       <AuthToast />
-      <header className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-2.5">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-800 text-white">
+
+      <section className="role-login-visual" aria-labelledby="role-login-visual-title">
+        <div className="role-login-visual__shapes" aria-hidden="true">
+          <span className="role-login-visual__shape role-login-visual__shape--purple" />
+          <span className="role-login-visual__shape role-login-visual__shape--orange" />
+          <span className="role-login-visual__shape role-login-visual__shape--yellow" />
+        </div>
+
+        <div className="role-login-visual__brand">
+          <span className="role-login-visual__brand-mark">
             <Utensils aria-hidden="true" size={17} />
           </span>
-          <span className="font-extrabold tracking-tight text-slate-900">
-            Rasoi<span className="text-emerald-700">Link</span>
-          </span>
+          <span>RasoiLink</span>
         </div>
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
-        >
-          <ArrowLeft aria-hidden="true" size={16} />
-          Back
-        </button>
-      </header>
 
-      <div className="mx-auto w-full max-w-7xl px-4 pt-2 sm:px-6 lg:px-8">
-        <p className="text-center text-xs font-bold uppercase tracking-[0.18em] text-emerald-800">
-          {roleLabel} access
+        <div className="role-login-visual__body">
+          <p className="role-login-visual__eyebrow">
+            {isDonor ? 'Food providers' : 'Community partners'}
+          </p>
+          <h2 id="role-login-visual-title">
+            <span className="role-login-visual__title-line">Zero Food Waste.</span>
+            <span className="role-login-visual__title-line">Zero Landfills.</span>
+            <span className="role-login-visual__title-line role-login-visual__title-accent">
+              Direct to Community Kitchens.
+            </span>
+          </h2>
+          <p className="role-login-visual__description">
+            {isDonor
+              ? 'Share what your kitchen cannot use. Nearby partners can take it from there.'
+              : 'Find nearby surplus food and get it to the people who need it.'}
+          </p>
+
+          <div
+            className="role-login-visual__collage"
+            role="group"
+            aria-label="Community food sharing"
+          >
+            {foodStories.map((story, index) => (
+              <figure
+                className={`role-login-visual__tile role-login-visual__tile--${index + 1}`}
+                key={story.src}
+              >
+                <img src={story.src} alt={story.alt} />
+              </figure>
+            ))}
+          </div>
+        </div>
+
+        <p className="role-login-visual__footnote">
+          Good food, shared with care.
         </p>
-      </div>
+      </section>
 
-      <main className="pb-6">
-        <TwoSplitAuth role={role} />
-      </main>
+      <section className="role-login-panel" aria-label={`${isDonor ? 'Donor' : 'Acceptor'} sign in`}>
+        <header className="role-login-panel__header">
+          <span className="role-login-panel__role">
+            {isDonor ? 'Donor kitchen' : 'Acceptor / NGO'}
+          </span>
+          <button
+            type="button"
+            onClick={onBack}
+            className="role-login-back"
+          >
+            <ArrowLeft aria-hidden="true" size={16} />
+            Choose another role
+          </button>
+        </header>
 
-      <footer className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-slate-200 px-4 py-4 text-xs font-medium text-slate-500 sm:px-6">
-        <span className="inline-flex items-center gap-1.5">
-          <ShieldCheck aria-hidden="true" className="text-emerald-700" size={15} />
-          FSSAI Food Safety Standards
-        </span>
-        <span>MoFPI - Problem Statement 06</span>
-      </footer>
+        <main className="role-login-panel__main">
+          <TwoSplitAuth role={role} />
+        </main>
+
+        <footer className="role-login-panel__footer">
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck aria-hidden="true" className="text-emerald-700" size={15} />
+            Food safety matters
+          </span>
+          <span>RasoiLink community network</span>
+        </footer>
+      </section>
     </div>
   )
 }

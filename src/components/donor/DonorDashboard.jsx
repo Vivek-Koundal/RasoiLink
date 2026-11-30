@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { 
   PlusCircle, Utensils, Clock, CheckCircle2, PackageCheck, AlertTriangle, 
-  MapPin, Flame, Users, Sparkles, Building2, ChevronRight, Phone
+  MapPin, Flame, Users, Building2, ChevronRight, Phone
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import PostFoodForm from './PostFoodForm';
@@ -46,8 +46,8 @@ export default function DonorDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] py-5 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto space-y-4">
+    <div className="dashboard-page min-h-screen bg-[#F8FAFC] py-5 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto space-y-5">
         
         {/* SLEEK SINGLE-LINE KITCHEN SUB-HEADER BAR */}
         <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -77,13 +77,13 @@ export default function DonorDashboard() {
             className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shadow-sm shadow-amber-600/20 transition-all shrink-0"
           >
             <PlusCircle className="w-4 h-4" />
-            <span>{showPostForm ? 'Close Form' : '+ Post Surplus Food'}</span>
+            <span>{showPostForm ? 'Close form' : 'Share surplus food'}</span>
           </button>
         </div>
 
         {!isSharedDataEnabled && (
           <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-900">
-            Demo mode: listings are saved in this browser only. Configure Supabase to share updates across devices.
+            Shared listings are unavailable right now. New posts will stay on this device until Supabase is configured.
           </p>
         )}
 
@@ -104,15 +104,15 @@ export default function DonorDashboard() {
               <Clock className="w-5 h-5" />
             </div>
             <div className="overflow-hidden">
-              <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 truncate">
-                Pending Handshakes
+              <div className="text-[11px] font-semibold tracking-normal text-slate-500 truncate">
+                Pickup requests
               </div>
               <div className="flex items-baseline gap-1.5">
-                <span className={`text-xl sm:text-2xl font-black font-mono ${pendingRequests.length > 0 ? 'text-amber-950' : 'text-slate-900'}`}>
+                <span className={`text-xl sm:text-2xl font-semibold tabular-nums ${pendingRequests.length > 0 ? 'text-amber-950' : 'text-slate-900'}`}>
                   {pendingRequests.length}
                 </span>
                 <span className={`text-[10px] font-bold ${pendingRequests.length > 0 ? 'text-amber-800' : 'text-slate-400'}`}>
-                  (1h window)
+                  awaiting reply
                 </span>
               </div>
             </div>
@@ -124,15 +124,15 @@ export default function DonorDashboard() {
               <Utensils className="w-5 h-5" />
             </div>
             <div className="overflow-hidden">
-              <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 truncate">
-                Active Listings
+              <div className="text-[11px] font-semibold tracking-normal text-slate-500 truncate">
+                Available listings
               </div>
               <div className="flex items-baseline gap-1.5">
-                <span className="text-xl sm:text-2xl font-black text-slate-900 font-mono">
+                <span className="text-xl sm:text-2xl font-semibold text-slate-900 tabular-nums">
                   {activeAvailable.length}
                 </span>
                 <span className="text-[10px] font-bold text-emerald-700">
-                  open on radar
+                  ready for pickup
                 </span>
               </div>
             </div>
@@ -144,11 +144,11 @@ export default function DonorDashboard() {
               <Flame className="w-5 h-5" />
             </div>
             <div className="overflow-hidden">
-              <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 truncate">
-                Verified Rescued
+              <div className="text-[11px] font-semibold tracking-normal text-slate-500 truncate">
+                Food redistributed
               </div>
               <div className="flex items-baseline gap-1">
-                <span className="text-xl sm:text-2xl font-black text-slate-900 font-mono">
+                <span className="text-xl sm:text-2xl font-semibold text-slate-900 tabular-nums">
                   {myVerifiedKg.toFixed(1)}
                 </span>
                 <span className="text-xs font-bold text-slate-400">kg</span>
@@ -162,11 +162,11 @@ export default function DonorDashboard() {
               <Users className="w-5 h-5" />
             </div>
             <div className="overflow-hidden">
-              <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 truncate">
-                People Fed
+              <div className="text-[11px] font-semibold tracking-normal text-slate-500 truncate">
+                Meals confirmed
               </div>
               <div className="flex items-baseline gap-1">
-                <span className="text-xl sm:text-2xl font-black text-slate-900 font-mono">
+                <span className="text-xl sm:text-2xl font-semibold text-slate-900 tabular-nums">
                   {myVerifiedMeals}
                 </span>
                 <span className="text-xs font-bold text-slate-400">meals</span>
@@ -188,17 +188,17 @@ export default function DonorDashboard() {
 
         {/* Urgent Action Banner if Incoming Requests Exist */}
         {pendingRequests.length > 0 && (
-          <div className="bg-gradient-to-r from-amber-500 via-amber-600 to-amber-700 text-white rounded-2xl p-3.5 shadow-sm flex items-center justify-between gap-4 animate-pulse-fast">
+          <div className="bg-amber-700 text-white rounded-2xl p-4 flex items-center justify-between gap-4">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-xl bg-white text-amber-700 flex items-center justify-center font-bold shrink-0">
                 <Clock className="w-4 h-4" />
               </div>
               <div>
                 <h4 className="text-xs sm:text-sm font-extrabold text-white">
-                  {pendingRequests.length} Incoming NGO Handshake Request{pendingRequests.length > 1 ? 's' : ''} Awaiting Confirmation!
+                  {pendingRequests.length} pickup request{pendingRequests.length === 1 ? '' : 's'} needs your review
                 </h4>
                 <p className="text-[11px] text-amber-100">
-                  1-hour mutual countdown active. Confirm promptly to lock food for pickup.
+                  Please review the request before its response window closes.
                 </p>
               </div>
             </div>
@@ -216,9 +216,9 @@ export default function DonorDashboard() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-slate-200/90 pb-2.5">
             <div>
               <h2 className="text-sm sm:text-base font-extrabold text-slate-900">
-                Surplus Food Lifecycle Tracker
+                Your food listings
               </h2>
-              <p className="text-[11px] text-slate-500">Live 5-stage progress monitoring from kitchen to community</p>
+              <p className="text-[12px] text-slate-500">Follow each listing from pickup request to delivery confirmation.</p>
             </div>
 
             {/* Filter Segmented Pills */}
@@ -242,7 +242,7 @@ export default function DonorDashboard() {
                     : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
                 }`}
               >
-                Pending ({pendingRequests.length})
+                Needs reply ({pendingRequests.length})
                 {pendingRequests.length > 0 && (
                   <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
                 )}
@@ -256,7 +256,7 @@ export default function DonorDashboard() {
                     : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
                 }`}
               >
-                Open ({activeAvailable.length})
+                Available ({activeAvailable.length})
               </button>
 
               <button
@@ -267,7 +267,7 @@ export default function DonorDashboard() {
                     : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
                 }`}
               >
-                In Transit ({inTransit.length})
+                In progress ({inTransit.length})
               </button>
 
               <button
@@ -278,7 +278,7 @@ export default function DonorDashboard() {
                     : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
                 }`}
               >
-                Verified Proofs ({verifiedListings.length})
+                Completed ({verifiedListings.length})
               </button>
             </div>
           </div>
@@ -289,9 +289,9 @@ export default function DonorDashboard() {
               <div className="w-10 h-10 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
                 <Utensils className="w-5 h-5" />
               </div>
-              <h3 className="text-xs font-bold text-slate-700">No surplus food listings in this category</h3>
-              <p className="text-[11px] text-slate-500 max-w-sm mx-auto">
-                Click "+ Post Surplus Food" above to broadcast extra batches to verified NGOs in Phagwara.
+              <h3 className="text-sm font-semibold text-slate-700">No listings here yet</h3>
+              <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                Share available food and nearby community partners can request a pickup.
               </p>
             </div>
           ) : (

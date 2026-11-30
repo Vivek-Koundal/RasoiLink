@@ -28,7 +28,7 @@ export default function Navbar() {
   const offsetHours = (virtualTimeOffset / (1000 * 60 * 60)).toFixed(1);
 
   return (
-    <header className="sticky top-0 z-40 h-16 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-2xs">
+    <header className="sticky top-0 z-40 h-[72px] bg-white/95 backdrop-blur-md border-b border-slate-200/90">
       <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
         
         {/* Left: Brand Identity & Active Role Tab */}
@@ -37,7 +37,7 @@ export default function Navbar() {
             onClick={() => navigateTo('landing')}
             className="flex items-center gap-2.5 text-left group"
           >
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-800 via-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-md shadow-emerald-700/20 group-hover:scale-105 transition-transform">
+            <div className="w-9 h-9 rounded-xl bg-emerald-800 flex items-center justify-center text-white group-hover:bg-emerald-900 transition-colors">
               <Utensils className="w-4 h-4" />
             </div>
             <div>
@@ -46,7 +46,7 @@ export default function Navbar() {
                   Rasoi<span className="text-emerald-600">Link</span>
                 </span>
                 <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-300">
-                  MoFPI PS-06
+                  Food recovery
                 </span>
               </div>
             </div>
@@ -64,6 +64,7 @@ export default function Navbar() {
                   <Utensils className="w-3.5 h-3.5 text-amber-600" />
                   <span>Donor Kitchen Portal</span>
                 </button>
+
               )}
               {authUser.role === 'acceptor' && (
                 <button
@@ -111,7 +112,7 @@ export default function Navbar() {
                     {authUser.organization_name}
                   </div>
                   <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    {authUser.role === 'donor' ? 'Donor Kitchen' : 'Acceptor NGO'}
+                    {authUser.role === 'donor' ? 'Donor kitchen' : 'Community partner'}
                   </div>
                 </div>
                 <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
@@ -122,7 +123,7 @@ export default function Navbar() {
                 <div className="absolute right-0 mt-2 w-72 bg-white rounded-3xl shadow-xl border border-slate-200 py-2.5 z-50 animate-fadeIn">
                   <div className="px-4 py-2 border-b border-slate-100">
                     <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
-                      Currently Authenticated As:
+                      Signed in as
                     </p>
                     <p className="text-xs font-extrabold text-slate-900 truncate mt-0.5">
                       {authUser.organization_name}
@@ -135,7 +136,7 @@ export default function Navbar() {
                         ? 'bg-amber-100 text-amber-900 border border-amber-200'
                         : 'bg-emerald-100 text-emerald-900 border border-emerald-200'
                     }`}>
-                      {authUser.role === 'donor' ? 'Donor Portal Active' : 'Acceptor Portal Active'}
+                      {authUser.role === 'donor' ? 'Donor kitchen' : 'Community partner'}
                     </span>
                   </div>
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, MapPin, Navigation, Sparkles, AlertTriangle, ArrowRight, ShieldCheck, Building2, Lock } from 'lucide-react';
+import { Clock, MapPin, Navigation, CheckCircle2, AlertTriangle, ArrowRight, ShieldCheck, Building2, Lock, Flame, Package, Snowflake } from 'lucide-react';
 import TimerBadge from '../common/TimerBadge';
 import { getHaversineDistance, estimateDrivingMinutes, calculateSmartMatchScore } from '../../lib/geo';
 import { useApp } from '../../context/AppContext';
@@ -33,13 +33,14 @@ export default function SurplusFoodCard({
   // Derive quick AI Storage Tag
   const getAiStorageTag = () => {
     const cat = donation.category;
-    if (cat === 'Cooked Meal') return { label: 'Hot Box >60°C / Chill 4°C', icon: '🔥', color: 'bg-amber-50 text-amber-900 border-amber-300' };
-    if (cat === 'Bakery') return { label: 'Dry Airtight Pantry', icon: '🥖', color: 'bg-orange-50 text-orange-900 border-orange-300' };
-    if (cat === 'Raw Ingredients') return { label: 'Cool Perishable (8-12°C)', icon: '❄️', color: 'bg-blue-50 text-blue-900 border-blue-300' };
-    return { label: 'Ambient Sealed Shelf', icon: '📦', color: 'bg-slate-50 text-slate-800 border-slate-300' };
+    if (cat === 'Cooked Meal') return { label: 'Hot Box >60°C / Chill 4°C', icon: Flame, color: 'bg-amber-50 text-amber-900 border-amber-300' };
+    if (cat === 'Bakery') return { label: 'Dry Airtight Pantry', icon: Package, color: 'bg-orange-50 text-orange-900 border-orange-300' };
+    if (cat === 'Raw Ingredients') return { label: 'Cool Perishable (8-12°C)', icon: Snowflake, color: 'bg-blue-50 text-blue-900 border-blue-300' };
+    return { label: 'Ambient Sealed Shelf', icon: Package, color: 'bg-slate-50 text-slate-800 border-slate-300' };
   };
 
   const aiTag = getAiStorageTag();
+  const StorageIcon = aiTag.icon;
 
   // Mask exact address to city/district level for feed privacy
   const getMaskedLocation = (fullAddress) => {
@@ -86,7 +87,7 @@ export default function SurplusFoodCard({
               </span>
             )}
             {isUrgent ? (
-              <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-100 text-rose-900 border border-rose-300 flex items-center gap-1 animate-pulse">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-100 text-rose-900 border border-rose-300 flex items-center gap-1">
                 <AlertTriangle className="w-3 h-3 text-rose-600" />
                 Urgent (&lt;2h)
               </span>
@@ -97,8 +98,8 @@ export default function SurplusFoodCard({
             )}
           </div>
 
-          <div className="flex items-center gap-1 shrink-0" title="Smart Match Algorithm evaluates proximity, urgency, and batch size">
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+          <div className="flex items-center gap-1 shrink-0" title="Recommended based on distance, freshness, and quantity">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
             <span className="text-[11px] font-mono font-black text-slate-800 bg-amber-50 px-2 py-0.2 rounded-md border border-amber-200">
               Match: {smartScore}%
             </span>
@@ -139,7 +140,7 @@ export default function SurplusFoodCard({
           </div>
 
           <div className={`border rounded-xl px-2 py-1 flex items-center justify-center gap-1 text-[10px] font-extrabold truncate ${aiTag.color}`}>
-            <span>{aiTag.icon}</span>
+            <StorageIcon aria-hidden="true" className="w-3 h-3 shrink-0" />
             <span className="truncate">{aiTag.label}</span>
           </div>
         </div>
