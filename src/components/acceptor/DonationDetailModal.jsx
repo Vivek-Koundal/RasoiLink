@@ -6,6 +6,7 @@ import {
   MapPin, ExternalLink, Utensils
 } from 'lucide-react';
 import TimerBadge from '../common/TimerBadge';
+import DonationLogistics from '../common/DonationLogistics';
 import { useApp } from '../../context/AppContext';
 import { getAIStorageAdvice } from '../../lib/aiStorageAdvisor';
 import { fetchOSRMDirections, getHaversineDistance, estimateDrivingMinutes } from '../../lib/geo';
@@ -193,6 +194,7 @@ export default function DonationDetailModal({ donationId, onBack }) {
                 </label>
                 <TimerBadge targetDate={donation.pickup_window_deadline} />
               </div>
+              <DonationLogistics donation={donation} />
 
               {/* Notes */}
               {donation.notes && (
