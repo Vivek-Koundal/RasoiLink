@@ -41,6 +41,12 @@ CREATE TABLE IF NOT EXISTS public.donations (
     prepared_time TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     shelf_life_hours NUMERIC(4, 1) NOT NULL,
     pickup_window_deadline TIMESTAMPTZ NOT NULL,
+    time_elapsed_hours NUMERIC(4, 1),
+    remaining_shelf_life_hours NUMERIC(6, 2),
+    is_cold_stored BOOLEAN NOT NULL DEFAULT false,
+    fssai_rule_applied TEXT,
+    storage_way TEXT,
+    transportation_way TEXT,
     notes TEXT,
     
     -- Geolocation

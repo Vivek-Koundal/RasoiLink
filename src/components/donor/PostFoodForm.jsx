@@ -1,10 +1,35 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from 'react-leaflet';
-import { PlusCircle, Clock, MapPin, AlertCircle, Building2, Phone, Check, Shield } from 'lucide-react';
+import {
+  PlusCircle, Clock, MapPin, AlertCircle, Building2, Phone, Check, ShieldCheck,
+  Sparkles, Snowflake, Truck
+} from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getHaversineDistance } from '../../lib/geo';
 import { draggableDonorPin, ngoStationIcon } from '../../lib/leafletIcons';
 import { Dropdown } from '../ui/dropdown';
+
+const TIME_ELAPSED_OPTIONS = [
+  { value: '0.5', label: 'Just prepared (0–30 mins)' },
+  { value: '1.0', label: '30 mins – 1 hour ago' },
+  { value: '2.0', label: '1 – 2 hours ago' },
+  { value: '3.0', label: '2 – 3 hours ago' },
+  { value: '4.0', label: '3 – 4 hours ago' },
+  { value: '4.5', label: 'More than 4 hours ago (Refrigerated)' }
+];
+
+function formatRemainingShelfLife(hours) {
+  const totalMinutes = Math.max(0, Math.round(hours * 60));
+  const wholeHours = Math.floor(totalMinutes / 60);
+  const remainingMinutes = totalMinutes % 60;
+  const parts = [];
+
+  if (wholeHours > 0) parts.push(`${wholeHours}h`);
+  if (remainingMinutes > 0) parts.push(`${remainingMinutes}m`);
+  if (parts.length === 0) parts.push('0m');
+
+  return `${parts.join(' ')} remaining`;
+}
 
 // Subcomponent to capture map click and update pin coordinates
 function LocationPickerMarker({ position, setPosition }) {
@@ -59,7 +84,8 @@ export default function PostFoodForm({ onDone, onCancel }) {
     category: 'Cooked Meal',
     quantity_kg: '25',
     quantity_servings: '70',
-    shelf_life_hours: '3.5',
+    time_elapsed_hours: '',
+    is_cold_stored: false,
     notes: 'Prepared fresh for banquet buffet. Packed in insulated thermal boxes.',
     contact_phone: currentUser.phone || '+91 98140 22345',
     address: currentUser.address || 'GT Road, Phagwara, Punjab'
@@ -72,6 +98,100 @@ export default function PostFoodForm({ onDone, onCancel }) {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successMessage, setSuccessMessage] = useState(false);
+  const [predictionState, setPredictionState] = useState({
+    status: 'idle',
+    inputKey: '',
+    result: null,
+    error: ''
+  });
+
+  const predictionInput = {
+    food_description: formData.food_name.trim(),
+    category: formData.category,
+    time_elapsed_hours: Number(formData.time_elapsed_hours),
+    packaging_notes: formData.notes.trim(),
+    is_cold_stored: formData.is_cold_stored
+  };
+  const predictionInputKey = JSON.stringify(predictionInput);
+  const requiresColdChainConfirmation = formData.time_elapsed_hours === '4.5';
+
+  useEffect(() => {
+    if (!predictionInput.food_description || !formData.time_elapsed_hours) {
+      setPredictionState({
+        status: 'idle',
+        inputKey: predictionInputKey,
+        result: null,
+        error: ''
+      });
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    setPredictionState({
+      status: 'waiting',
+      inputKey: predictionInputKey,
+      result: null,
+      error: ''
+    });
+
+    const timeoutId = setTimeout(async () => {
+      setPredictionState({
+        status: 'loading',
+        inputKey: predictionInputKey,
+        result: null,
+        error: ''
+      });
+
+      try {
+        const response = await fetch('/api/predict-shelf-life', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify(predictionInput)
+        });
+        const payload = await response.json();
+        if (!response.ok) {
+          throw new Error(payload.error || 'The safety prediction could not be completed.');
+        }
+
+        setPredictionState({
+          status: 'ready',
+          inputKey: predictionInputKey,
+          result: payload,
+          error: ''
+        });
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+        setPredictionState({
+          status: 'error',
+          inputKey: predictionInputKey,
+          result: null,
+          error: error.message || 'The safety prediction could not be completed.'
+        });
+      }
+    }, 800);
+
+    return () => {
+      clearTimeout(timeoutId);
+      controller.abort();
+    };
+  }, [
+    formData.food_name,
+    formData.category,
+    formData.time_elapsed_hours,
+    formData.notes,
+    formData.is_cold_stored,
+    predictionInputKey
+  ]);
+
+  const activePrediction = predictionState.inputKey === predictionInputKey
+    ? predictionState
+    : { status: 'idle', result: null, error: '' };
+  const isPredictionSafe = activePrediction.status === 'ready' &&
+    activePrediction.result?.is_safe_to_list === true &&
+    activePrediction.result.remaining_shelf_life_hours > 0;
+  const canSubmitListing = isPredictionSafe &&
+    (!requiresColdChainConfirmation || formData.is_cold_stored);
 
   // Compute live nearby NGOs relative to current pin
   const nearbyNgosWithDistance = registeredNgos.map(ngo => {
@@ -82,11 +202,22 @@ export default function PostFoodForm({ onDone, onCancel }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.food_name.trim()) return;
+    if (!canSubmitListing) {
+      showAuthAlert(
+        activePrediction.status === 'ready'
+          ? 'This food cannot be listed because the AI FSSAI check marked it unsafe.'
+          : 'Wait for the AI FSSAI safety prediction before sharing this listing.',
+        'warning'
+      );
+      return;
+    }
 
     setIsSubmitting(true);
     try {
       const donation = await postDonation({
         ...formData,
+        time_elapsed_hours: Number(formData.time_elapsed_hours),
+        shelf_life_prediction: activePrediction.result,
         latitude: pinCoords.lat,
         longitude: pinCoords.lng
       });
@@ -147,10 +278,11 @@ export default function PostFoodForm({ onDone, onCancel }) {
               
               {/* Food Name */}
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                <label htmlFor="food-description" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                   What food is available? *
                 </label>
                 <input
+                  id="food-description"
                   type="text"
                   required
                   placeholder="e.g. Shahi Paneer, Dal Makhani & 100 Butter Rotis"
@@ -217,28 +349,48 @@ export default function PostFoodForm({ onDone, onCancel }) {
                 </div>
               </div>
 
-              {/* Shelf-Life & Contact Grid */}
+              {/* Preparation Time & Contact Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                    Safe Shelf-Life Window (Hours) *
+                  <label htmlFor="time-elapsed-hours" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
+                    Time Passed Since Preparation *
                   </label>
-                  <div className="relative">
-                    <input
-                      type="number"
-                      step="0.5"
-                      min="0.5"
-                      max="72"
-                      required
-                      value={formData.shelf_life_hours}
-                      onChange={e => setFormData({ ...formData, shelf_life_hours: e.target.value })}
-                      className="w-full text-xs px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono"
-                    />
-                    <Clock className="w-4 h-4 text-slate-400 absolute right-3 top-2.5" />
-                  </div>
+                  <select
+                    id="time-elapsed-hours"
+                    required
+                    value={formData.time_elapsed_hours}
+                    onChange={e => setFormData(current => ({
+                      ...current,
+                      time_elapsed_hours: e.target.value,
+                      is_cold_stored: e.target.value === '4.5' && current.is_cold_stored
+                    }))}
+                    className="w-full text-xs px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white"
+                  >
+                    <option value="" disabled>Select preparation time</option>
+                    {TIME_ELAPSED_OPTIONS.map(option => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
                   <span className="text-[10px] text-slate-500 mt-1 block">
-                    Cooked food should be collected within four hours at room temperature.
+                    Used with the food type to calculate the remaining safe pickup window.
                   </span>
+                  {requiresColdChainConfirmation && (
+                    <label className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-950">
+                      <input
+                        type="checkbox"
+                        required
+                        checked={formData.is_cold_stored}
+                        onChange={e => setFormData(current => ({
+                          ...current,
+                          is_cold_stored: e.target.checked
+                        }))}
+                        className="mt-0.5 size-4 shrink-0 accent-amber-700"
+                      />
+                      <span>
+                        I confirm this food has been continuously stored below 5°C (refrigerated) or above 60°C (hot-held).
+                      </span>
+                    </label>
+                  )}
                 </div>
 
                 <div>
@@ -281,12 +433,115 @@ export default function PostFoodForm({ onDone, onCancel }) {
                 </label>
                 <textarea
                   rows={2}
+                  maxLength={500}
                   value={formData.notes}
                   onChange={e => setFormData({ ...formData, notes: e.target.value })}
                   placeholder="e.g. Food kept in insulated cambros at 65°C. Clean containers required for transfer."
                   className="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
                 />
               </div>
+
+              <section
+                aria-live="polite"
+                aria-busy={activePrediction.status === 'loading' || activePrediction.status === 'waiting'}
+                className="rounded-2xl border border-slate-800 bg-slate-950 p-4 text-slate-100 shadow-lg shadow-slate-950/10"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="size-4 text-emerald-300" aria-hidden="true" />
+                    <h3 className="text-xs font-bold tracking-wide">AI Safety &amp; Logistics</h3>
+                  </div>
+                  {activePrediction.status === 'ready' && (
+                    <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-300">
+                      {activePrediction.result.risk_tier} risk
+                    </span>
+                  )}
+                </div>
+
+                {activePrediction.status === 'idle' && (
+                  <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+                    Enter the food name and preparation time to calculate its FSSAI safe pickup window.
+                  </p>
+                )}
+                {(activePrediction.status === 'waiting' || activePrediction.status === 'loading') && (
+                  <p className="mt-2 flex items-center gap-2 text-[11px] text-slate-300">
+                    <Clock className="size-3.5 animate-pulse text-emerald-300" aria-hidden="true" />
+                    Checking the food against FSSAI safety limits…
+                  </p>
+                )}
+                {activePrediction.status === 'error' && (
+                  <p role="alert" className="mt-2 flex items-start gap-2 text-[11px] leading-relaxed text-rose-200">
+                    <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                    {activePrediction.error}
+                  </p>
+                )}
+                {activePrediction.status === 'ready' && (() => {
+                  const result = activePrediction.result;
+                  const isSafe = result.is_safe_to_list && result.remaining_shelf_life_hours > 0;
+                  const badgeClass = !isSafe
+                    ? 'border-rose-400/30 bg-rose-400/10 text-rose-200'
+                    : result.remaining_shelf_life_hours > 2
+                      ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200'
+                      : 'border-amber-400/30 bg-amber-400/10 text-amber-200';
+                  const badgeText = isSafe
+                    ? formatRemainingShelfLife(result.remaining_shelf_life_hours)
+                    : 'Unsafe — listing blocked';
+
+                  return (
+                    <div className="mt-3 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="text-[9px] font-semibold uppercase tracking-wider text-slate-400">
+                            Remaining Safe Shelf Life
+                          </p>
+                          <p className={`mt-0.5 text-lg font-extrabold tabular-nums ${isSafe ? 'text-white' : 'text-rose-200'}`}>
+                            {isSafe ? formatRemainingShelfLife(result.remaining_shelf_life_hours) : 'No safe time remaining'}
+                          </p>
+                        </div>
+                        <span className={`rounded-full border px-2.5 py-1 text-[10px] font-bold ${badgeClass}`}>
+                          {badgeText}
+                        </span>
+                      </div>
+
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        <div className="rounded-xl border border-white/10 bg-white/5 p-2.5">
+                          <p className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                            <ShieldCheck className="size-3 text-emerald-300" aria-hidden="true" />
+                            FSSAI rule applied
+                          </p>
+                          <p className="mt-1 text-[10px] leading-relaxed text-slate-200">{result.fssai_rule_applied}</p>
+                        </div>
+                        <div className="rounded-xl border border-white/10 bg-white/5 p-2.5">
+                          <p className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                            <Snowflake className="size-3 text-sky-300" aria-hidden="true" />
+                            Recommended storage
+                          </p>
+                          <p className="mt-1 text-[10px] leading-relaxed text-slate-200">{result.storage_way}</p>
+                        </div>
+                        <div className="rounded-xl border border-white/10 bg-white/5 p-2.5 sm:col-span-2">
+                          <p className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                            <Truck className="size-3 text-amber-300" aria-hidden="true" />
+                            NGO transportation
+                          </p>
+                          <p className="mt-1 text-[10px] leading-relaxed text-slate-200">{result.transportation_way}</p>
+                        </div>
+                      </div>
+
+                      {!isSafe && (
+                        <p role="alert" className="rounded-xl border border-rose-400/30 bg-rose-400/10 p-2.5 text-[10px] leading-relaxed text-rose-100">
+                          This listing cannot be shared because the FSSAI safe window has elapsed or the predictor marked it unsafe.
+                          {' '}{result.fssai_rule_applied}
+                        </p>
+                      )}
+                      {result.shelf_life_extension_tip && (
+                        <p className="text-[10px] leading-relaxed text-slate-400">
+                          <span className="font-semibold text-slate-300">Safety tip:</span> {result.shelf_life_extension_tip}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })()}
+              </section>
 
             </div>
 
@@ -377,8 +632,8 @@ export default function PostFoodForm({ onDone, onCancel }) {
             )}
             <button
               type="submit"
-              disabled={isSubmitting}
-              className="px-6 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-md shadow-amber-600/20 transition-all flex items-center gap-2"
+              disabled={isSubmitting || !canSubmitListing}
+              className="px-6 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-md shadow-amber-600/20 transition-all flex items-center gap-2 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <PlusCircle className="w-4 h-4" />
               {isSubmitting ? 'Sharing...' : 'Share food listing'}

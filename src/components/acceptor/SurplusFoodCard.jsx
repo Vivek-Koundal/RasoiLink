@@ -1,6 +1,7 @@
 import React from 'react';
 import { Clock, MapPin, Navigation, CheckCircle2, AlertTriangle, ArrowRight, ShieldCheck, Building2, Lock, Flame, Package, Snowflake } from 'lucide-react';
 import TimerBadge from '../common/TimerBadge';
+import DonationLogistics from '../common/DonationLogistics';
 import { getHaversineDistance, estimateDrivingMinutes, calculateSmartMatchScore } from '../../lib/geo';
 import { useApp } from '../../context/AppContext';
 
@@ -147,8 +148,9 @@ export default function SurplusFoodCard({
 
         {/* Shelf-Life Countdown Pill */}
         <div className="pt-0.5">
-          <TimerBadge targetDate={donation.pickup_window_deadline} label="Safe Pickup Window" />
+          <TimerBadge targetDate={donation.pickup_window_deadline} label="AI Safe Pickup Window" />
         </div>
+        <DonationLogistics donation={donation} />
 
       </div>
 

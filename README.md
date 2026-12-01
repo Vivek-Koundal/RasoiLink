@@ -13,7 +13,13 @@ RasoiLink is a complete, production-ready full-stack web application designed to
 - **Project OSRM public API** (`https://router.project-osrm.org`) for real turn-by-turn road routes, road kilometer distance, and driving ETA polyline renderings.
 - Direct **"Open in Google Maps"** navigation link for dispatch drivers.
 
-### 2. Dual-Engine AI Cold-Chain & Food Safety Advisor
+### 2. FSSAI Shelf-Life & Logistics Predictor
+- The donor form predicts remaining safe shelf life from food type, time since preparation, and cold-chain confirmation.
+- Unsafe predictions block listing submission. Safe predictions provide an FSSAI rule, storage instructions, and specific NGO transportation guidance.
+- The donor form calls `/api/predict-shelf-life`; the Meta Model API key remains server-side as `MODE_API_KEY`.
+- Vite serves the endpoint in development. Production must support the repository's `api/predict-shelf-life.js` serverless function and configure `MODE_API_KEY` in its server environment.
+
+### 3. Dual-Engine AI Cold-Chain & Food Safety Advisor
 - Automatically analyzes food name, category, quantity, and remaining shelf life.
 - Evaluates against **FSSAI and MoFPI food safety protocols** (with optional Gemini LLM API integration via `VITE_LLM_API_KEY`).
 - Outputs:
@@ -22,7 +28,7 @@ RasoiLink is a complete, production-ready full-stack web application designed to
   3. *Spoilage Prevention Tip*
   4. *HACCP Critical Safety Check*
 
-### 3. Strict 5-Stage Handshake & State Machine
+### 4. Strict 5-Stage Handshake & State Machine
 Every surplus food batch follows an enforceable lifecycle:
 ```
 [1: available] 
@@ -40,7 +46,7 @@ Every surplus food batch follows an enforceable lifecycle:
 [5: verified] ──(Closed Trust Loop: Photo verified, global impact counter incremented)
 ```
 
-### 4. Hackathon Time Machine / Demo Fast-Forward Widget
+### 5. Hackathon Time Machine / Demo Fast-Forward Widget
 Judges can test live timer behaviors in real time:
 - **+1 Hour:** Simulates 1-hour mutual handshake timer expiration and shelf-life urgency decay.
 - **+48 Hours:** Simulates the 48-hour post-pickup proof submission deadline.
@@ -109,7 +115,9 @@ To share donor posts and pickup requests across devices:
    - `food-proofs` Storage bucket for photos
    - Demo login profiles; no sample food listings are seeded into the shared feed.
 4. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in your `.env` (or `VITE_SUPABASE_ANON_KEY` for older projects). Never use a Supabase secret/service-role key in the browser app.
-5. For an existing project, run `supabase/migrations/20261130_sync_donation_feed.sql` in the SQL Editor to remove the old sample listings and enable live donation updates.
+5. For an existing project, run `supabase/migrations/20261130_sync_donation_feed.sql` and `supabase/migrations/20261201_ai_shelf_life_prediction.sql` in the SQL Editor.
 6. Restart the Vite server after changing `.env`.
 
 With Supabase configured, posts and lifecycle changes are read from the shared database and delivered through Supabase Realtime. Without it, the app clearly runs in browser-local demo mode.
+
+Set `MODE_API_KEY` in `.env` for the local Meta Model API predictor. The key must not use a `VITE_` prefix. For production, configure it as a server-only environment variable on the platform hosting the serverless API function.

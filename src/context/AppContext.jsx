@@ -618,17 +618,25 @@ export function AppProvider({ children }) {
 
     const quantityKg = Number(donationData.quantity_kg);
     const servings = Number.parseInt(donationData.quantity_servings, 10);
-    const shelfHours = Number(donationData.shelf_life_hours);
+    const timeElapsedHours = Number(donationData.time_elapsed_hours);
+    const prediction = donationData.shelf_life_prediction;
+    const remainingShelfLifeHours = Number(prediction?.remaining_shelf_life_hours);
     const foodName = donationData.food_name?.trim();
     if (!foodName || !Number.isFinite(quantityKg) || quantityKg <= 0 ||
       !Number.isInteger(servings) || servings <= 0 ||
-      !Number.isFinite(shelfHours) || shelfHours <= 0 || shelfHours > 72) {
-      showAuthAlert('Enter a food name, positive quantity and servings, and a shelf-life between 0 and 72 hours.', 'warning');
+      ![0.5, 1, 2, 3, 4, 4.5].includes(timeElapsedHours) ||
+      (timeElapsedHours === 4.5 && donationData.is_cold_stored !== true) ||
+      prediction?.is_safe_to_list !== true ||
+      !Number.isFinite(remainingShelfLifeHours) || remainingShelfLifeHours <= 0 ||
+      typeof prediction.fssai_rule_applied !== 'string' || !prediction.fssai_rule_applied.trim() ||
+      typeof prediction.storage_way !== 'string' || !prediction.storage_way.trim() ||
+      typeof prediction.transportation_way !== 'string' || !prediction.transportation_way.trim()) {
+      showAuthAlert('Complete a safe AI FSSAI prediction and enter valid food quantity and serving details before sharing.', 'warning');
       return null;
     }
 
     const now = getEffectiveNow();
-    const deadlineMs = now + (shelfHours * 60 * 60 * 1000);
+    const deadlineMs = now + (remainingShelfLifeHours * 60 * 60 * 1000);
 
     const newDonation = {
       id: crypto.randomUUID(),
@@ -641,8 +649,14 @@ export function AppProvider({ children }) {
       category: donationData.category,
       quantity_kg: quantityKg,
       quantity_servings: servings,
-      prepared_time: new Date(now).toISOString(),
-      shelf_life_hours: shelfHours,
+      prepared_time: new Date(now - (timeElapsedHours * 60 * 60 * 1000)).toISOString(),
+      shelf_life_hours: timeElapsedHours + remainingShelfLifeHours,
+      time_elapsed_hours: timeElapsedHours,
+      remaining_shelf_life_hours: remainingShelfLifeHours,
+      is_cold_stored: donationData.is_cold_stored === true,
+      storage_way: prediction.storage_way.trim(),
+      transportation_way: prediction.transportation_way.trim(),
+      fssai_rule_applied: prediction.fssai_rule_applied.trim(),
       pickup_window_deadline: new Date(deadlineMs).toISOString(),
       notes: donationData.notes || '',
       latitude: Number.isFinite(Number(donationData.latitude)) ? Number(donationData.latitude) : userLocation.lat,
@@ -668,7 +682,22 @@ export function AppProvider({ children }) {
         }
       } catch (error) {
         console.error('Could not publish donation:', error);
-        showAuthAlert(`Food could not be shared with NGOs: ${error.message || 'Please try again.'}`, 'warning');
+        const predictorColumns = [
+          'time_elapsed_hours',
+          'remaining_shelf_life_hours',
+          'is_cold_stored',
+          'fssai_rule_applied',
+          'storage_way',
+          'transportation_way'
+        ];
+        const missingPredictorMigration = error?.code === 'PGRST204' &&
+          predictorColumns.some(column => error.message?.includes(column));
+        showAuthAlert(
+          missingPredictorMigration
+            ? 'The database is missing the shelf-life predictor columns. Apply supabase/migrations/20261201_ai_shelf_life_prediction.sql in the Supabase SQL Editor, then try again.'
+            : `Food could not be shared with NGOs: ${error.message || 'Please try again.'}`,
+          'warning'
+        );
         return null;
       }
     }

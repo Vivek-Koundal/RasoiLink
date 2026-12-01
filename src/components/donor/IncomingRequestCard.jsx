@@ -4,6 +4,7 @@ import {
   MapPin, ShieldCheck, User, Building2, Eye, Navigation, Flame, Package, Snowflake
 } from 'lucide-react';
 import TimerBadge from '../common/TimerBadge';
+import DonationLogistics from '../common/DonationLogistics';
 import { useApp } from '../../context/AppContext';
 import { getHaversineDistance } from '../../lib/geo';
 
@@ -172,9 +173,10 @@ export default function IncomingRequestCard({ donation }) {
         {/* Live Shelf-Life Countdown Pill (Stage 1) */}
         {donation.status === 'available' && (
           <div className="pt-0.5">
-            <TimerBadge targetDate={donation.pickup_window_deadline} label="Safe Shelf-Life" />
+            <TimerBadge targetDate={donation.pickup_window_deadline} label="AI Safe Shelf-Life" />
           </div>
         )}
+        {donation.status === 'available' && <DonationLogistics donation={donation} />}
 
       </div>
 
