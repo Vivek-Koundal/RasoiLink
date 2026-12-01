@@ -657,7 +657,7 @@ export default function AcceptorDashboard() {
           <div className="space-y-3">
             <div className="bg-amber-500/10 border border-amber-300 rounded-2xl p-3 flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-semibold text-amber-950">Your current pickups</h3>
+                <h3 className="text-sm font-semibold text-amber-900">Your current pickups</h3>
                 <p className="text-[11px] text-amber-900">
                   After collection, upload proof of community distribution within <strong>48 hours</strong>.
                 </p>
