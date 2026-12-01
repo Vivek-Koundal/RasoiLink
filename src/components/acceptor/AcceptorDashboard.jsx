@@ -386,7 +386,7 @@ export default function AcceptorDashboard() {
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
                 activeTab === 'available'
                   ? 'bg-emerald-600 text-white shadow-2xs'
-                  : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+                  : 'bg-white text-black hover:bg-slate-100 border border-slate-200'
               }`}
             >
               Available food ({availableDonations.length})
@@ -411,7 +411,7 @@ export default function AcceptorDashboard() {
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
                 activeTab === 'completed'
                   ? 'bg-teal-700 text-white shadow-2xs'
-                  : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+                  : 'bg-white text-black hover:bg-slate-100 border border-slate-200'
               }`}
             >
               Completed ({myCompletedDistributions.length})
