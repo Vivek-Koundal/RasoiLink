@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { Camera, Upload, Users, CheckCircle2, X, Sparkles, Image as ImageIcon } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
 export default function ProofUploadModal({ donation, onClose }) {
   const { verifyDonation, showAuthAlert } = useApp();
+  const cameraInputRef = useRef(null);
+  const photoInputRef = useRef(null);
 
   const [beneficiaryCount, setBeneficiaryCount] = useState(
     donation.quantity_servings ? String(donation.quantity_servings) : '60'
@@ -32,7 +34,8 @@ export default function ProofUploadModal({ donation, onClose }) {
   ];
 
   const handlePhotoUpload = (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
+    e.target.value = '';
     if (file) {
       const reader = new FileReader();
       reader.onloadend = () => {
@@ -141,12 +144,41 @@ export default function ProofUploadModal({ donation, onClose }) {
                   </div>
                 )}
                 
-                {/* File Upload trigger */}
-                <label className="absolute bottom-2 right-2 px-3 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 text-white text-[11px] font-bold cursor-pointer flex items-center gap-1.5 shadow-md">
-                  <Upload className="w-3.5 h-3.5" />
-                  Upload Local File
-                  <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
-                </label>
+                <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => cameraInputRef.current?.click()}
+                    className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-emerald-700/90 px-3 text-[11px] font-bold text-white shadow-md transition-colors hover:bg-emerald-800"
+                  >
+                    <Camera aria-hidden="true" className="w-3.5 h-3.5" />
+                    Take photo
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => photoInputRef.current?.click()}
+                    className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-slate-900/80 px-3 text-[11px] font-bold text-white shadow-md transition-colors hover:bg-slate-900"
+                  >
+                    <Upload aria-hidden="true" className="w-3.5 h-3.5" />
+                    Choose photo
+                  </button>
+                </div>
+                <input
+                  ref={cameraInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  aria-label="Take distribution proof photo with device camera"
+                  onChange={handlePhotoUpload}
+                  className="sr-only"
+                />
+                <input
+                  ref={photoInputRef}
+                  type="file"
+                  accept="image/*"
+                  aria-label="Choose distribution proof photo from device"
+                  onChange={handlePhotoUpload}
+                  className="sr-only"
+                />
               </div>
 
               {/* Sample Photo Presets for Demo */}
