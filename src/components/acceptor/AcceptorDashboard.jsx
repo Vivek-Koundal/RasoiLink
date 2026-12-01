@@ -655,10 +655,10 @@ export default function AcceptorDashboard() {
         {/* ======================================================== */}
         {activeTab === 'active_pickups' && (
           <div className="space-y-3">
-            <div className="bg-amber-500/10 border border-amber-300 rounded-2xl p-3 flex items-center justify-between">
+            <div className="bg-amber-700 border border-amber-700 rounded-2xl p-3 flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-semibold text-amber-900">Your current pickups</h3>
-                <p className="text-[11px] text-amber-900">
+                <h3 className="text-sm font-semibold text-white">Your current pickups</h3>
+                <p className="text-[11px] text-amber-100">
                   After collection, upload proof of community distribution within <strong>48 hours</strong>.
                 </p>
               </div>
