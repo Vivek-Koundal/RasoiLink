@@ -1,11 +1,12 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { Camera, Upload, Users, CheckCircle2, X, Sparkles, Image as ImageIcon } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
 export default function ProofUploadModal({ donation, onClose }) {
   const { verifyDonation, showAuthAlert } = useApp();
-  const cameraInputRef = useRef(null);
+  const cameraVideoRef = useRef(null);
+  const isMountedRef = useRef(false);
   const photoInputRef = useRef(null);
 
   const [beneficiaryCount, setBeneficiaryCount] = useState(
@@ -17,6 +18,26 @@ export default function ProofUploadModal({ donation, onClose }) {
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [cameraStream, setCameraStream] = useState(null);
+  const [cameraError, setCameraError] = useState('');
+  const [isOpeningCamera, setIsOpeningCamera] = useState(false);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (cameraVideoRef.current && cameraStream) {
+      cameraVideoRef.current.srcObject = cameraStream;
+    }
+
+    return () => {
+      cameraStream?.getTracks().forEach(track => track.stop());
+    };
+  }, [cameraStream]);
 
   const samplePhotos = [
     {
@@ -37,12 +58,69 @@ export default function ProofUploadModal({ donation, onClose }) {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (file) {
+      setCameraError('');
       const reader = new FileReader();
       reader.onloadend = () => {
         setPhotoUrl(reader.result);
       };
       reader.readAsDataURL(file);
     }
+  };
+
+  const openCamera = async () => {
+    setCameraError('');
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraError('Live camera access is unavailable in this browser or connection. Use HTTPS or localhost, or choose a photo instead.');
+      return;
+    }
+
+    setIsOpeningCamera(true);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: 'environment' } }
+      });
+      if (!isMountedRef.current) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
+      setCameraStream(stream);
+    } catch (error) {
+      if (!isMountedRef.current) return;
+      if (error?.name === 'NotAllowedError' || error?.name === 'PermissionDeniedError') {
+        setCameraError('Camera permission was denied. Allow camera access in your browser settings, then try again, or choose a photo instead.');
+      } else if (error?.name === 'NotFoundError' || error?.name === 'DevicesNotFoundError') {
+        setCameraError('No camera was found on this device. Choose a photo instead.');
+      } else if (error?.name === 'NotReadableError' || error?.name === 'TrackStartError') {
+        setCameraError('The camera may be in use by another app. Close it and try again, or choose a photo instead.');
+      } else {
+        setCameraError('Could not open the camera. Check browser permissions and try again, or choose a photo instead.');
+      }
+    } finally {
+      if (isMountedRef.current) setIsOpeningCamera(false);
+    }
+  };
+
+  const capturePhoto = () => {
+    const video = cameraVideoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      setCameraError('The camera is still starting. Try capturing again in a moment.');
+      return;
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const context = canvas.getContext('2d');
+    if (!context) {
+      setCameraError('Could not capture the camera image. Please try again or choose a photo instead.');
+      return;
+    }
+
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    setPhotoUrl(canvas.toDataURL('image/jpeg', 0.88));
+    setCameraError('');
+    setCameraStream(null);
   };
 
   const handleSubmit = async (e) => {
@@ -135,7 +213,34 @@ export default function ProofUploadModal({ donation, onClose }) {
 
               {/* Preview */}
               <div className="relative h-44 rounded-2xl overflow-hidden border border-slate-200 mb-2 bg-slate-100 flex items-center justify-center">
-                {photoUrl ? (
+                {cameraStream ? (
+                  <>
+                    <video
+                      ref={cameraVideoRef}
+                      autoPlay
+                      playsInline
+                      muted
+                      aria-label="Live camera preview"
+                      className="h-full w-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setCameraStream(null)}
+                      aria-label="Close camera preview"
+                      className="absolute right-2 top-2 inline-flex h-10 w-10 items-center justify-center rounded-full bg-slate-950/75 text-white shadow-md hover:bg-slate-950"
+                    >
+                      <X aria-hidden="true" className="w-5 h-5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={capturePhoto}
+                      className="absolute bottom-2 left-1/2 inline-flex h-11 -translate-x-1/2 items-center gap-2 rounded-full bg-emerald-700 px-4 text-xs font-bold text-white shadow-md hover:bg-emerald-800"
+                    >
+                      <Camera aria-hidden="true" className="w-4 h-4" />
+                      Capture photo
+                    </button>
+                  </>
+                ) : photoUrl ? (
                   <img src={photoUrl} alt="Proof preview" className="h-full w-full object-cover" />
                 ) : (
                   <div className="text-center text-xs text-slate-400">
@@ -144,42 +249,43 @@ export default function ProofUploadModal({ donation, onClose }) {
                   </div>
                 )}
                 
-                <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => cameraInputRef.current?.click()}
-                    className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-emerald-700/90 px-3 text-[11px] font-bold text-white shadow-md transition-colors hover:bg-emerald-800"
-                  >
-                    <Camera aria-hidden="true" className="w-3.5 h-3.5" />
-                    Take photo
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => photoInputRef.current?.click()}
-                    className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-slate-900/80 px-3 text-[11px] font-bold text-white shadow-md transition-colors hover:bg-slate-900"
-                  >
-                    <Upload aria-hidden="true" className="w-3.5 h-3.5" />
-                    Choose photo
-                  </button>
-                </div>
-                <input
-                  ref={cameraInputRef}
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  aria-label="Take distribution proof photo with device camera"
-                  onChange={handlePhotoUpload}
-                  className="sr-only"
-                />
-                <input
-                  ref={photoInputRef}
-                  type="file"
-                  accept="image/*"
-                  aria-label="Choose distribution proof photo from device"
-                  onChange={handlePhotoUpload}
-                  className="sr-only"
-                />
+                {!cameraStream && (
+                  <>
+                    <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={openCamera}
+                        disabled={isOpeningCamera}
+                        className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-emerald-700/90 px-3 text-[11px] font-bold text-white shadow-md transition-colors hover:bg-emerald-800 disabled:cursor-wait disabled:opacity-70"
+                      >
+                        <Camera aria-hidden="true" className="w-3.5 h-3.5" />
+                        {isOpeningCamera ? 'Opening...' : 'Take photo'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => photoInputRef.current?.click()}
+                        className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-slate-900/80 px-3 text-[11px] font-bold text-white shadow-md transition-colors hover:bg-slate-900"
+                      >
+                        <Upload aria-hidden="true" className="w-3.5 h-3.5" />
+                        Choose photo
+                      </button>
+                    </div>
+                    <input
+                      ref={photoInputRef}
+                      type="file"
+                      accept="image/*"
+                      aria-label="Choose distribution proof photo from device"
+                      onChange={handlePhotoUpload}
+                      className="sr-only"
+                    />
+                  </>
+                )}
               </div>
+              {cameraError && (
+                <p role="alert" className="mb-2 text-xs text-rose-700">
+                  {cameraError}
+                </p>
+              )}
 
               {/* Sample Photo Presets for Demo */}
               <div className="flex items-center gap-2">
