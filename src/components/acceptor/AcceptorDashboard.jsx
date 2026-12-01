@@ -94,7 +94,7 @@ export default function AcceptorDashboard() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [sortBy, setSortBy] = useState('distance'); // 'distance' | 'urgency' | 'quantity' | 'smart'
-  const [viewMode, setViewMode] = useState('split'); // 'split' | 'map' | 'cards'
+  const [viewMode, setViewMode] = useState('cards'); // 'split' | 'map' | 'cards'
   const [activeTab, setActiveTab] = useState('available'); // 'available' | 'active_pickups' | 'completed'
   const [notifyOnNewListings, setNotifyOnNewListings] = useState(
     () => localStorage.getItem('rasoilink_notify_new_listings') === 'true'
