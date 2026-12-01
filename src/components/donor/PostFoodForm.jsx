@@ -201,6 +201,11 @@ export default function PostFoodForm({ onDone, onCancel }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!formData.time_elapsed_hours) {
+      document.getElementById('time-elapsed-hours')?.focus();
+      showAuthAlert('Select a preparation time before posting this listing.', 'warning');
+      return;
+    }
     if (!formData.food_name.trim()) return;
     if (!canSubmitListing) {
       showAuthAlert(
@@ -355,22 +360,20 @@ export default function PostFoodForm({ onDone, onCancel }) {
                   <label htmlFor="time-elapsed-hours" className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
                     Time Passed Since Preparation *
                   </label>
-                  <select
+                  <Dropdown
                     id="time-elapsed-hours"
                     required
+                    label="Time passed since preparation"
                     value={formData.time_elapsed_hours}
-                    onChange={e => setFormData(current => ({
+                    onChange={time_elapsed_hours => setFormData(current => ({
                       ...current,
-                      time_elapsed_hours: e.target.value,
-                      is_cold_stored: e.target.value === '4.5' && current.is_cold_stored
+                      time_elapsed_hours,
+                      is_cold_stored: time_elapsed_hours === '4.5' && current.is_cold_stored
                     }))}
-                    className="w-full text-xs px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500 bg-white"
-                  >
-                    <option value="" disabled>Select preparation time</option>
-                    {TIME_ELAPSED_OPTIONS.map(option => (
-                      <option key={option.value} value={option.value}>{option.label}</option>
-                    ))}
-                  </select>
+                    className="w-full"
+                    placeholder="Select preparation time"
+                    items={TIME_ELAPSED_OPTIONS}
+                  />
                   <span className="text-[10px] text-slate-500 mt-1 block">
                     Used with the food type to calculate the remaining safe pickup window.
                   </span>

@@ -459,7 +459,7 @@ export default function AcceptorDashboard() {
           <div className="space-y-4">
             
             {/* Filter, Sort & Search Toolbar */}
-            <div className="bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-2.5">
+            <div className="relative z-30 bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-2.5">
               
               <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
                 {/* Search */}

@@ -26,6 +26,8 @@ export type DropdownProps = {
   emptyLabel?: string;
   className?: string;
   defaultOpen?: boolean;
+  id?: string;
+  required?: boolean;
 };
 
 export function Dropdown({
@@ -39,6 +41,8 @@ export function Dropdown({
   emptyLabel = "Nothing to choose",
   className = "",
   defaultOpen = false,
+  id,
+  required = false,
 }: DropdownProps) {
   const uid = useId();
   const listId = `${uid}-list`;
@@ -139,10 +143,12 @@ export function Dropdown({
 
   const triggerProps = {
     ref: triggerRef,
+    id,
     type: "button" as const,
     disabled,
     "aria-haspopup": "listbox" as const,
     "aria-expanded": open,
+    "aria-required": required || undefined,
     "aria-controls": open ? listId : undefined,
     onClick: () => (open ? close() : openMenu()),
     onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => {
@@ -202,7 +208,7 @@ export function Dropdown({
   });
 
   return (
-    <div ref={rootRef} className={`relative inline-block text-left ${className}`}>
+    <div ref={rootRef} className={`relative inline-block text-left ${open ? "z-[60]" : ""} ${className}`}>
       <button
         {...triggerProps}
         className="flex h-9 w-full select-none items-center justify-between gap-2 whitespace-nowrap rounded-[9px] border border-stone-200 bg-white px-3 text-[13px] font-medium text-stone-700 outline-none transition-[box-shadow,border-color] duration-150 disabled:opacity-50 dark:border-white/[0.16] dark:bg-[#1D1D1A] dark:text-stone-200"
@@ -224,10 +230,10 @@ export function Dropdown({
             exit={{ opacity: 0, scale: 0.97, y: -6, transition: reduced ? NONE : { duration: 0.12, ease: EXIT } }}
             transition={reduced ? NONE : { type: "spring", stiffness: 620, damping: 38, mass: 0.6, opacity: { duration: 0.12, ease: EASE } }}
             style={{ transformOrigin: "top left" }}
-            className="absolute left-0 top-[calc(100%+6px)] z-50 min-w-full whitespace-nowrap rounded-[11px] border border-stone-200 bg-white p-[5px] shadow-[0_16px_36px_-18px_rgba(28,25,23,0.5)]"
+            className="absolute left-0 top-[calc(100%+6px)] z-50 min-w-full whitespace-nowrap rounded-[11px] border border-emerald-100 bg-[#f2f8f2] p-[5px] shadow-[0_16px_36px_-18px_rgba(28,25,23,0.5)]"
           >
             <ul {...listProps} aria-label={label} className="relative max-h-[216px] overflow-y-auto outline-none [scrollbar-gutter:stable]">
-              <motion.span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-8 rounded-[7px] bg-stone-100"
+              <motion.span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-8 rounded-[7px] bg-emerald-100"
                 initial={false} animate={{ y: activeIndex < 0 ? 0 : activeIndex * ROW_H, opacity: activeIndex < 0 ? 0 : 1 }}
                 transition={reduced ? NONE : { type: "spring", stiffness: 700, damping: 46, mass: 0.5, opacity: { duration: 0.1, ease: EASE } }} />
               {items.map((item, i) => {
