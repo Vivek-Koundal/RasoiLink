@@ -45,10 +45,9 @@ export default function SurplusFoodCard({
 
   // Mask exact address to city/district level for feed privacy
   const getMaskedLocation = (fullAddress) => {
-    if (!fullAddress) return 'Phagwara Region (Exact Gate Protected)';
-    if (fullAddress.toLowerCase().includes('phagwara')) return 'Phagwara Cluster (Gate Verified)';
-    if (fullAddress.toLowerCase().includes('jalandhar')) return 'Jalandhar Cluster (Gate Verified)';
-    return 'LPU / Phagwara Corridor (Protected)';
+    if (!fullAddress) return 'Nearby area protected';
+    const place = fullAddress.split(',')[0].trim();
+    return place ? `${place} (Exact address protected)` : 'Nearby area protected';
   };
 
   // 5-Stage Stepper
@@ -82,11 +81,6 @@ export default function SurplusFoodCard({
             <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-800 border border-slate-200">
               {donation.category}
             </span>
-            {donation.is_demo && (
-              <span className="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-violet-50 text-violet-700 border border-violet-200">
-                Demo
-              </span>
-            )}
             {isUrgent ? (
               <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-100 text-rose-900 border border-rose-300 flex items-center gap-1">
                 <AlertTriangle className="w-3 h-3 text-rose-600" />

@@ -13,7 +13,6 @@ import ProofUploadModal from './ProofUploadModal';
 import TimerBadge from '../common/TimerBadge';
 import { Dropdown } from '../ui/dropdown';
 import { fetchOSRMDirections, getHaversineDistance, getPlaceName, calculateSmartMatchScore } from '../../lib/geo';
-import { INITIAL_DONATIONS } from '../../lib/initialData';
 
 function EmptyAvailableState({ hasFilters, hasNearbyListings, onClearFilters, notificationsEnabled, onToggleNotifications }) {
   return (
@@ -115,12 +114,7 @@ export default function AcceptorDashboard() {
       d.status === 'available' &&
       new Date(d.pickup_window_deadline).getTime() > now
     );
-    return liveListings.length > 0
-      ? liveListings
-      : INITIAL_DONATIONS.filter(donation =>
-        donation.status === 'available' &&
-        new Date(donation.pickup_window_deadline).getTime() > now
-      );
+    return liveListings;
   }, [donations, virtualTimeOffset]);
 
   useEffect(() => {

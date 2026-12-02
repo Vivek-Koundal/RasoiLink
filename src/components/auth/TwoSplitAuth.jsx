@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import {
-  Utensils, HeartHandshake, ArrowRight, LogOut, ArrowUpRight, Loader2, ChevronRight
+  Utensils, HeartHandshake, ArrowRight, LogOut, ArrowUpRight, Loader2
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { SEED_PROFILES } from '../../lib/initialData';
 import { signInWithGoogleRole, isFirebaseConfigured } from '../../lib/firebase';
 import { isSupabaseConfigured } from '../../lib/supabase';
 
@@ -49,11 +48,6 @@ export default function TwoSplitAuth({ role = null } = {}) {
   const [isGoogleLoadingDonor, setIsGoogleLoadingDonor] = useState(false);
   const [isGoogleLoadingAcceptor, setIsGoogleLoadingAcceptor] = useState(false);
 
-  const donorDemo1 = SEED_PROFILES.find(p => p.id === 'donor-1'); // Haveli Heritage
-  const donorDemo2 = SEED_PROFILES.find(p => p.id === 'donor-2'); // LPU Mess BH-4
-  const acceptorDemo1 = SEED_PROFILES.find(p => p.id === 'acceptor-1'); // Goonj Seva Mission NGO
-  const acceptorDemo2 = SEED_PROFILES.find(p => p.id === 'acceptor-2'); // Robin Hood Army Phagwara
-
   // Google Login Handler
   const handleGoogleLogin = async (role) => {
     if (!isFirebaseConfigured) {
@@ -88,15 +82,15 @@ export default function TwoSplitAuth({ role = null } = {}) {
     e.preventDefault();
     const customUser = {
       id: `custom-donor-${Date.now()}`,
-      full_name: donorForm.name || 'Jaspreet Singh',
+      full_name: donorForm.name || '',
       email: donorForm.email || 'donor@rasoilink.in',
-      phone: donorForm.phone || '+91 98140 22345',
+      phone: donorForm.phone || '',
       role: 'donor',
-      organization_name: donorForm.orgName || 'Grand Banquet Kitchen',
+      organization_name: donorForm.orgName || '',
       organization_type: donorForm.orgType,
       latitude: 31.2589,
       longitude: 75.7122,
-      address: 'Phagwara, Punjab'
+      address: ''
     };
     switchProfile(customUser);
   };
@@ -105,15 +99,15 @@ export default function TwoSplitAuth({ role = null } = {}) {
     e.preventDefault();
     const customUser = {
       id: `custom-acceptor-${Date.now()}`,
-      full_name: acceptorForm.name || 'Sarabjeet Kaur',
+      full_name: acceptorForm.name || '',
       email: acceptorForm.email || 'ngo@rasoilink.in',
-      phone: acceptorForm.phone || '+91 94172 88990',
+      phone: acceptorForm.phone || '',
       role: 'acceptor',
-      organization_name: acceptorForm.orgName || 'Seva Mission Foundation',
+      organization_name: acceptorForm.orgName || '',
       organization_type: acceptorForm.orgType,
       latitude: 31.2480,
       longitude: 75.7220,
-      address: 'Model Town, Phagwara, Punjab'
+      address: ''
     };
     switchProfile(customUser);
   };
@@ -203,40 +197,6 @@ export default function TwoSplitAuth({ role = null } = {}) {
               </button>
             </div>
 
-            <div className="role-login-divider">
-              <span>Or instant demo</span>
-            </div>
-
-            <div className="role-login-demo-list">
-              <button
-                type="button"
-                onClick={() => switchProfile(donorDemo1)}
-                className="role-login-demo"
-              >
-                <div>
-                  <div className="role-login-demo__name">
-                    Haveli Heritage Restaurant
-                  </div>
-                  <div className="role-login-demo__description">Restaurant kitchen · Phagwara</div>
-                </div>
-                <ChevronRight aria-hidden="true" size={17} />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => switchProfile(donorDemo2)}
-                className="role-login-demo"
-              >
-                <div>
-                  <div className="role-login-demo__name">
-                    LPU Central Hostel Mess BH-4
-                  </div>
-                  <div className="role-login-demo__description">Hostel kitchen · LPU campus</div>
-                </div>
-                <ChevronRight aria-hidden="true" size={17} />
-              </button>
-            </div>
-
             {/* Custom Donor Form Toggle */}
             <div className="pt-1">
               <button
@@ -315,40 +275,6 @@ export default function TwoSplitAuth({ role = null } = {}) {
                   </svg>
                 )}
                 <span>{isGoogleLoadingAcceptor ? 'Connecting to Google...' : 'Continue with Google (Acceptor / NGO)'}</span>
-              </button>
-            </div>
-
-            <div className="role-login-divider">
-              <span>Or instant demo</span>
-            </div>
-
-            <div className="role-login-demo-list">
-              <button
-                type="button"
-                onClick={() => switchProfile(acceptorDemo1)}
-                className="role-login-demo"
-              >
-                <div>
-                  <div className="role-login-demo__name">
-                    Goonj Seva Mission NGO
-                  </div>
-                  <div className="role-login-demo__description">Community organization · Phagwara</div>
-                </div>
-                <ChevronRight aria-hidden="true" size={17} />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => switchProfile(acceptorDemo2)}
-                className="role-login-demo"
-              >
-                <div>
-                  <div className="role-login-demo__name">
-                    Robin Hood Army Phagwara Chapter
-                  </div>
-                  <div className="role-login-demo__description">Volunteer network · Phagwara</div>
-                </div>
-                <ChevronRight aria-hidden="true" size={17} />
               </button>
             </div>
 

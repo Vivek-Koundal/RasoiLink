@@ -36,7 +36,7 @@ function AppContent() {
       {/* 1. Global Auth Guard Toast Notification */}
       <AuthToast />
 
-      {/* 2. Sleek Single-Row Navbar (Height: 64px, with docked Demo Clock & live metrics) */}
+      {/* 2. Sleek Single-Row Navbar */}
       <Navbar />
 
       {/* 3. Main Routed View with Strict Route Guarding */}

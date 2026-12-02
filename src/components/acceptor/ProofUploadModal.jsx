@@ -13,9 +13,7 @@ export default function ProofUploadModal({ donation, onClose }) {
     donation.quantity_servings ? String(donation.quantity_servings) : '60'
   );
   const [notes, setNotes] = useState('Hot nutritious food safely served to families at community camp.');
-  const [photoUrl, setPhotoUrl] = useState(
-    'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=800&q=80'
-  );
+  const [photoUrl, setPhotoUrl] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [cameraStream, setCameraStream] = useState(null);
@@ -38,21 +36,6 @@ export default function ProofUploadModal({ donation, onClose }) {
       cameraStream?.getTracks().forEach(track => track.stop());
     };
   }, [cameraStream]);
-
-  const samplePhotos = [
-    {
-      title: 'Community Camp',
-      url: 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=800&q=80'
-    },
-    {
-      title: 'Night Shelter Meal',
-      url: 'https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&fit=crop&w=800&q=80'
-    },
-    {
-      title: 'Children Langar',
-      url: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=80'
-    }
-  ];
 
   const handlePhotoUpload = (e) => {
     const file = e.target.files?.[0];
@@ -245,7 +228,7 @@ export default function ProofUploadModal({ donation, onClose }) {
                 ) : (
                   <div className="text-center text-xs text-slate-400">
                     <ImageIcon className="w-8 h-8 mx-auto mb-1 text-slate-300" />
-                    Upload or select a sample photo
+                    Upload a distribution photo
                   </div>
                 )}
                 
@@ -287,20 +270,6 @@ export default function ProofUploadModal({ donation, onClose }) {
                 </p>
               )}
 
-              {/* Sample Photo Presets for Demo */}
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] text-slate-400 uppercase font-semibold">Demo Presets:</span>
-                {samplePhotos.map((s, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setPhotoUrl(s.url)}
-                    className="text-[10px] font-semibold px-2 py-1 rounded-md bg-slate-100 hover:bg-teal-50 hover:text-teal-700 border border-slate-200 transition-colors"
-                  >
-                    {s.title}
-                  </button>
-                ))}
-              </div>
             </div>
 
             {/* Distribution Notes */}

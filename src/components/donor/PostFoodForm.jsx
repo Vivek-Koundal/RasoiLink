@@ -87,8 +87,8 @@ export default function PostFoodForm({ onDone, onCancel }) {
     time_elapsed_hours: '',
     is_cold_stored: false,
     notes: 'Prepared fresh for banquet buffet. Packed in insulated thermal boxes.',
-    contact_phone: currentUser.phone || '+91 98140 22345',
-    address: currentUser.address || 'GT Road, Phagwara, Punjab'
+    contact_phone: currentUser.phone || '',
+    address: currentUser.address || ''
   });
 
   const [pinCoords, setPinCoords] = useState({
@@ -425,7 +425,7 @@ export default function PostFoodForm({ onDone, onCancel }) {
                   type="text"
                   value={formData.address}
                   onChange={e => setFormData({ ...formData, address: e.target.value })}
-                  placeholder="e.g. Back Kitchen Receiving Bay, Gate No. 2, Haveli Phagwara"
+                  placeholder="e.g. Back kitchen receiving bay, Gate No. 2"
                   className="w-full text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500"
                 />
               </div>

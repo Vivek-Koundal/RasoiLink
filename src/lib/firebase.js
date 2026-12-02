@@ -39,7 +39,7 @@ export async function signInWithGoogleRole(role = 'donor') {
     id: `firebase-${user.uid}`,
     email: user.email || 'user@gmail.com',
     full_name: user.displayName || (role === 'donor' ? 'Verified Kitchen Partner' : 'NGO Coordinator'),
-    phone: user.phoneNumber || '+91 98140 22345',
+    phone: user.phoneNumber || '',
     role: role,
     organization_name: role === 'donor' 
       ? (user.displayName ? `${user.displayName}'s Kitchen` : 'Community Partner Kitchen')
@@ -47,7 +47,7 @@ export async function signInWithGoogleRole(role = 'donor') {
     organization_type: role === 'donor' ? 'restaurant' : 'ngo',
     latitude: 31.2589,
     longitude: 75.7122,
-    address: 'Phagwara, Punjab',
+    address: '',
     photo_url: user.photoURL,
     provider: 'google'
   };

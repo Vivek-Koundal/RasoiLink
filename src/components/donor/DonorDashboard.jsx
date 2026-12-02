@@ -77,7 +77,7 @@ export default function DonorDashboard() {
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 font-medium flex items-center gap-1.5 mt-0.5">
-                <span>{authUser?.address || 'Phagwara, Punjab'}</span>
+                <span>{authUser?.address || 'Location not set'}</span>
                 <span>•</span>
                 <span className="font-mono text-slate-600">{authUser?.phone}</span>
               </p>
