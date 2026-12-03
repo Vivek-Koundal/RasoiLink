@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { DEMO_DONATION_IDS, INITIAL_DONATIONS, REGISTERED_NGOS } from '../lib/initialData';
+import { DEMO_DONATION_IDS, REGISTERED_NGOS } from '../lib/initialData';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { signOutFirebase } from '../lib/firebase';
 import { getUserLocation, reverseGeocodeLocation, DEFAULT_COORDINATES } from '../lib/geo';
@@ -7,28 +7,18 @@ import { getUserLocation, reverseGeocodeLocation, DEFAULT_COORDINATES } from '..
 const AppContext = createContext();
 const DONATIONS_STORAGE_KEY = 'rasoilink_donations';
 
-function withDemoDonations(donations) {
-  const savedDonations = donations.filter(donation => !DEMO_DONATION_IDS.has(donation.id));
-  const hasAvailableListing = savedDonations.some(donation =>
-    donation.status === 'available' &&
-    new Date(donation.pickup_window_deadline).getTime() > Date.now()
-  );
-
-  return hasAvailableListing ? savedDonations : [...savedDonations, ...INITIAL_DONATIONS];
-}
-
 function readLocalDonations() {
   const saved = localStorage.getItem(DONATIONS_STORAGE_KEY);
-  if (!saved) return INITIAL_DONATIONS;
+  if (!saved) return [];
 
   try {
     const parsed = JSON.parse(saved);
     return Array.isArray(parsed)
-      ? withDemoDonations(parsed)
-      : INITIAL_DONATIONS;
+      ? parsed.filter(donation => !DEMO_DONATION_IDS.has(donation.id))
+      : [];
   } catch (error) {
     console.error('Could not read saved RasoiLink donations:', error);
-    return INITIAL_DONATIONS;
+    return [];
   }
 }
 
@@ -74,11 +64,7 @@ export function AppProvider({ children }) {
     return saved ? JSON.parse(saved) : null; // Defaults to null (Unauthenticated)
   });
 
-  // Simulated virtual time offset in milliseconds (for Demo Fast-Forward testing)
-  const [virtualTimeOffset, setVirtualTimeOffset] = useState(() => {
-    const saved = localStorage.getItem('rasoilink_time_offset');
-    return saved ? parseInt(saved, 10) : 0;
-  });
+  const virtualTimeOffset = 0;
 
   // Master Donations list
   const [donations, setDonations] = useState(() => {
@@ -196,7 +182,7 @@ export function AppProvider({ children }) {
       try {
         const parsed = JSON.parse(event.newValue);
         if (Array.isArray(parsed)) {
-          setDonations(withDemoDonations(parsed));
+          setDonations(parsed);
         }
       } catch (error) {
         console.error('Could not sync saved donations from another tab:', error);
@@ -206,10 +192,6 @@ export function AppProvider({ children }) {
     window.addEventListener('storage', handleStorage);
     return () => window.removeEventListener('storage', handleStorage);
   }, []);
-
-  useEffect(() => {
-    localStorage.setItem('rasoilink_time_offset', virtualTimeOffset.toString());
-  }, [virtualTimeOffset]);
 
   // STRICT RBAC ROUTE GUARD IMPLEMENTATION
   const applyRouteGuard = useCallback((targetHash, currentUser) => {
@@ -417,24 +399,10 @@ export function AppProvider({ children }) {
     showAuthAlert('Logged out successfully. You can now select a different portal.', 'info');
   };
 
-  // Switch persona (for demo logins)
-  const switchProfile = profile => {
-    return login(profile);
-  };
+  const switchProfile = profile => login(profile);
 
-  // Get current effective time (actual time + fast-forward offset)
   const getEffectiveNow = () => {
     return Date.now() + virtualTimeOffset;
-  };
-
-  // Demo fast forward action
-  const fastForwardHours = (hours) => {
-    const msToAdd = hours * 60 * 60 * 1000;
-    setVirtualTimeOffset(prev => prev + msToAdd);
-  };
-
-  const resetFastForward = () => {
-    setVirtualTimeOffset(0);
   };
 
   // Fetch real browser geolocation
@@ -946,8 +914,6 @@ export function AppProvider({ children }) {
         setSelectedDonationId,
         impactStats,
         virtualTimeOffset,
-        fastForwardHours,
-        resetFastForward,
         getEffectiveNow,
         registeredNgos: REGISTERED_NGOS,
         // Handshake state machine

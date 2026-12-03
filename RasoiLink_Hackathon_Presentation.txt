@@ -1,0 +1,93 @@
+RASOILINK: SURPLUS FOOD, SHARED WITH CARE
+Hackathon presentation script
+Estimated speaking time: 4 minutes
+
+
+OPENING
+
+Good morning. Imagine a restaurant or hostel kitchen has safe, freshly prepared food left at the end of service. At the same time, a community organization nearby is arranging meals for people who need them. The food is perishable, the pickup window is short, and the two teams may not know how to find each other.
+
+RasoiLink is built to connect those two sides quickly and safely.
+
+
+THE PROBLEM
+
+Surplus food redistribution is not just a matter of finding a nearby recipient. Teams also need to know what food is available, how much there is, whether it is still safe, how quickly it must be collected, who has confirmed the pickup, and whether it reached the community.
+
+When those steps happen through disconnected calls and messages, time is lost and accountability is difficult.
+
+
+OUR SOLUTION
+
+RasoiLink brings food providers and community partners into one workflow. A kitchen can post a surplus listing, and a nearby NGO can discover it, assess the pickup details, and request it.
+
+The platform combines proximity and urgency with a food-safety check. It then tracks each donation from listing to request, handover, and verified distribution.
+
+
+LIVE DEMO TALK TRACK
+
+First, I will open the donor kitchen portal. A donor enters the food name, category, quantity, preparation details, and pickup information. RasoiLink calculates a safe pickup window and shows handling guidance. Listings that fail the safety check are blocked from being shared.
+
+Now I will switch to the community partner view. The NGO can browse available food and sort listings by distance, urgency, quantity, or match score. The map helps teams understand where food is located, while the inspection view provides route information, donor contact details, and food-handling advice.
+
+When the NGO requests a pickup, the listing moves into a one-hour confirmation window. The donor can confirm and reserve the food, so another organization does not accidentally claim the same batch. At handover, the donor marks it picked up. The NGO then uploads distribution proof and a beneficiary count within the 48-hour verification window.
+
+Once that proof is recorded, the donation is marked verified and contributes to the impact totals shown in the dashboards. For a live judging demo, the time controls can fast-forward the one-hour and 48-hour timers instead of waiting in real time.
+
+
+WHY IT MATTERS
+
+RasoiLink makes food rescue more practical in four ways:
+
+1. SAFETY FIRST
+   Safe pickup windows and handling guidance help teams make informed decisions about perishable food.
+
+2. FASTER COORDINATION
+   Location and urgency help community partners prioritize nearby listings before they expire.
+
+3. CLEAR HANDOFFS
+   The pickup request, donor confirmation, reservation, and collection are visible stages rather than an informal promise.
+
+4. ACCOUNTABILITY
+   Distribution proof closes the loop and makes verified meals and food diverted measurable.
+
+
+HOW IT WORKS
+
+The interface is built with React and Vite. Supabase can provide shared accounts, listings, realtime updates, and proof storage; when it is not configured, the application clearly runs in browser-local demo mode.
+
+Maps use Leaflet and OpenStreetMap. Distance sorting uses the Haversine formula, and road directions use OSRM. Shelf-life prediction is served through a backend endpoint, while the food-handling advisor has a deterministic safety-rules fallback and can use an optional language-model integration when configured.
+
+These tools support the workflow; they do not replace food-safety authorities or the judgment of trained food handlers.
+
+
+PILOT AND NEXT STEPS
+
+We would start with a focused pilot around Phagwara, bringing a small group of kitchens and community organizations onto the same workflow. We would measure how quickly listings are claimed, how often pickups are completed before the safe window closes, and how many distributions receive proof.
+
+The next steps are to validate the safety rules with qualified partners, onboard real local organizations, and ensure the shared backend and prediction service are configured for deployment.
+
+
+CLOSING
+
+RasoiLink turns surplus food into a coordinated, safety-aware handoff: from a kitchen that has food, to a community partner that can collect it, to proof that it was shared.
+
+Our goal is simple: make it easier for good food to reach people instead of going to waste. Thank you.
+
+
+QUICK ANSWERS FOR JUDGES
+
+Q: Is the AI required for the application to work?
+A: No. The handling advisor has a deterministic food-safety rules fallback. The language-model integration is optional. The shelf-life prediction endpoint must be configured for its intended deployment environment.
+
+Q: How do you prevent multiple organizations from claiming the same food?
+A: A donor confirmation reserves the listing for the requesting organization. The listing follows a defined status lifecycle, including a one-hour confirmation window.
+
+Q: How do you know the food was distributed?
+A: After pickup, the community partner submits a beneficiary count and distribution proof. The listing is then marked verified.
+
+Q: Are the dashboard impact figures real pilot results?
+A: No. Any figures shown in the demo are sample or demonstration data. They are not claims of measured pilot impact.
+
+Q: What happens if shared services are not configured?
+A: The app indicates that it is in browser-local demo mode. Cross-device sharing and the production prediction endpoint require their respective backend services and environment configuration.

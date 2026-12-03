@@ -1,12 +1,12 @@
 /**
  * Geolocation, Haversine formula, and OSRM Road Routing Utilities
- * Coordinates centered at LPU / Phagwara, Punjab: (31.2554, 75.7049)
+ * Default coordinates used only until browser geolocation is available.
  */
 
 export const DEFAULT_COORDINATES = {
   lat: 31.2554,
   lng: 75.7049,
-  address: "Lovely Professional University, Phagwara, Punjab"
+  address: ""
 };
 
 const reverseGeocodeCache = new Map();
@@ -19,9 +19,7 @@ export function getPlaceName(location) {
 
   const address = location?.address?.trim();
   if (!address || /^GPS\s*\(/i.test(address)) return 'Nearby area unavailable';
-  if (/lovely professional university|\bLPU\b/i.test(address)) return 'LPU Campus';
-  if (/phagwara/i.test(address)) return 'Phagwara, Punjab';
-  return address.split(',')[0].trim() || 'Phagwara, Punjab';
+  return address.split(',')[0].trim() || 'Location unavailable';
 }
 
 export function reverseGeocodeLocation(location) {
@@ -204,7 +202,7 @@ export function getUserLocation() {
         });
       },
       (err) => {
-        console.warn('Browser geolocation denied or unavailable. Using LPU Phagwara default coordinates.', err);
+        console.warn('Browser geolocation denied or unavailable. Using neutral default coordinates.', err);
         resolve(DEFAULT_COORDINATES);
       },
       { timeout: 7000, enableHighAccuracy: true }

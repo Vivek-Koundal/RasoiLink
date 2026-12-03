@@ -8,7 +8,7 @@ import RasoiLinkScrollIntro from './components/RasoiLinkScrollIntro';
 import DonorDashboard from './components/donor/DonorDashboard';
 import AcceptorDashboard from './components/acceptor/AcceptorDashboard';
 import DonationDetailModal from './components/acceptor/DonationDetailModal';
-import { MapPin, ShieldCheck } from 'lucide-react';
+import DoodleCrewFooter from './components/ui/doodle-crew-footer';
 
 function AppContent() {
   const { authUser, currentView, selectedDonationId, navigateTo } = useApp();
@@ -36,7 +36,7 @@ function AppContent() {
       {/* 1. Global Auth Guard Toast Notification */}
       <AuthToast />
 
-      {/* 2. Sleek Single-Row Navbar (Height: 64px, with docked Demo Clock & live metrics) */}
+      {/* 2. Sleek Single-Row Navbar */}
       <Navbar />
 
       {/* 3. Main Routed View with Strict Route Guarding */}
@@ -57,25 +57,40 @@ function AppContent() {
         )}
       </main>
 
-      {/* 4. Production Footer */}
-      <footer className="bg-slate-900 text-slate-400 text-xs py-5 border-t border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="font-extrabold text-slate-200">RasoiLink</span>
-            <span>—</span>
-            <span>Built for MoFPI Problem Statement 06</span>
-          </div>
-
-          <div className="flex items-center gap-4 text-[11px]">
-            <span className="flex items-center gap-1 text-emerald-400">
-              <ShieldCheck className="w-3.5 h-3.5" /> FSSAI Food Safety Standards
-            </span>
-            <span className="flex items-center gap-1 text-amber-400">
-              <MapPin className="w-3.5 h-3.5" /> OpenStreetMap routes
-            </span>
-          </div>
-        </div>
-      </footer>
+      <DoodleCrewFooter
+        wordmark="RASOILINK"
+        brand="RasoiLink"
+        blurb="Connecting kitchens with nearby communities to share safe surplus food."
+        tagline="Good food should feed people, not go to waste."
+        columns={[
+          {
+            title: 'Food safety',
+            links: [{ label: 'FSSAI standards', href: 'https://fssai.gov.in/' }],
+          },
+          {
+            title: 'Our mission',
+            links: [{ label: 'Ministry of Food Processing Industries', href: 'https://mofpi.gov.in/' }],
+          },
+        ]}
+        actions={[{
+          label: authUser?.role === 'donor' ? 'Open donor dashboard' : 'Browse available food',
+          icon: authUser?.role === 'donor' ? 'sandwich' : 'heart',
+          variant: 'solid',
+          href: authUser?.role === 'donor' ? '#/donor' : '#/acceptor',
+        }]}
+        crew={[
+          { kind: 'yeti', letter: 0, seat: 'front', offset: -0.32, name: 'Rasoi', says: "Let's rescue good food!" },
+          { kind: 'bird', letter: 2, seat: 'top', offset: 0.02, name: 'Pip', says: 'Fresh food, shared fast!' },
+          { kind: 'mushroom', letter: 4, seat: 'front', offset: 0.12, scale: 0.95, name: 'Morel', says: 'Every meal matters!' },
+          { kind: 'kid', letter: 6, seat: 'top', offset: -0.05, name: 'Juno', says: 'Share a meal, spread care.' },
+          { kind: 'cat', letter: 8, seat: 'front', offset: 0.42, flip: true, name: 'Link', says: 'Thanks for sharing!' },
+        ]}
+        copyright="© 2026 RasoiLink · Built for MoFPI Problem Statement 06"
+        legal={[]}
+        socials={[]}
+        palette={{ background: '#F8FAFC', ink: '#0F172A', accent: '#059669' }}
+        className="rasoilink-glass-footer"
+      />
     </div>
   );
 }

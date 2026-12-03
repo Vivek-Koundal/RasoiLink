@@ -1,45 +1,109 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
 import { Camera, Upload, Users, CheckCircle2, X, Sparkles, Image as ImageIcon } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
 export default function ProofUploadModal({ donation, onClose }) {
   const { verifyDonation, showAuthAlert } = useApp();
+  const cameraVideoRef = useRef(null);
+  const isMountedRef = useRef(false);
+  const photoInputRef = useRef(null);
 
   const [beneficiaryCount, setBeneficiaryCount] = useState(
     donation.quantity_servings ? String(donation.quantity_servings) : '60'
   );
   const [notes, setNotes] = useState('Hot nutritious food safely served to families at community camp.');
-  const [photoUrl, setPhotoUrl] = useState(
-    'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=800&q=80'
-  );
+  const [photoUrl, setPhotoUrl] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [cameraStream, setCameraStream] = useState(null);
+  const [cameraError, setCameraError] = useState('');
+  const [isOpeningCamera, setIsOpeningCamera] = useState(false);
 
-  const samplePhotos = [
-    {
-      title: 'Community Camp',
-      url: 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=800&q=80'
-    },
-    {
-      title: 'Night Shelter Meal',
-      url: 'https://images.unsplash.com/photo-1593113598332-cd288d649433?auto=format&fit=crop&w=800&q=80'
-    },
-    {
-      title: 'Children Langar',
-      url: 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=800&q=80'
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (cameraVideoRef.current && cameraStream) {
+      cameraVideoRef.current.srcObject = cameraStream;
     }
-  ];
+
+    return () => {
+      cameraStream?.getTracks().forEach(track => track.stop());
+    };
+  }, [cameraStream]);
 
   const handlePhotoUpload = (e) => {
-    const file = e.target.files[0];
+    const file = e.target.files?.[0];
+    e.target.value = '';
     if (file) {
+      setCameraError('');
       const reader = new FileReader();
       reader.onloadend = () => {
         setPhotoUrl(reader.result);
       };
       reader.readAsDataURL(file);
     }
+  };
+
+  const openCamera = async () => {
+    setCameraError('');
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraError('Live camera access is unavailable in this browser or connection. Use HTTPS or localhost, or choose a photo instead.');
+      return;
+    }
+
+    setIsOpeningCamera(true);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: 'environment' } }
+      });
+      if (!isMountedRef.current) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
+      setCameraStream(stream);
+    } catch (error) {
+      if (!isMountedRef.current) return;
+      if (error?.name === 'NotAllowedError' || error?.name === 'PermissionDeniedError') {
+        setCameraError('Camera permission was denied. Allow camera access in your browser settings, then try again, or choose a photo instead.');
+      } else if (error?.name === 'NotFoundError' || error?.name === 'DevicesNotFoundError') {
+        setCameraError('No camera was found on this device. Choose a photo instead.');
+      } else if (error?.name === 'NotReadableError' || error?.name === 'TrackStartError') {
+        setCameraError('The camera may be in use by another app. Close it and try again, or choose a photo instead.');
+      } else {
+        setCameraError('Could not open the camera. Check browser permissions and try again, or choose a photo instead.');
+      }
+    } finally {
+      if (isMountedRef.current) setIsOpeningCamera(false);
+    }
+  };
+
+  const capturePhoto = () => {
+    const video = cameraVideoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      setCameraError('The camera is still starting. Try capturing again in a moment.');
+      return;
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const context = canvas.getContext('2d');
+    if (!context) {
+      setCameraError('Could not capture the camera image. Please try again or choose a photo instead.');
+      return;
+    }
+
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    setPhotoUrl(canvas.toDataURL('image/jpeg', 0.88));
+    setCameraError('');
+    setCameraStream(null);
   };
 
   const handleSubmit = async (e) => {
@@ -132,37 +196,80 @@ export default function ProofUploadModal({ donation, onClose }) {
 
               {/* Preview */}
               <div className="relative h-44 rounded-2xl overflow-hidden border border-slate-200 mb-2 bg-slate-100 flex items-center justify-center">
-                {photoUrl ? (
+                {cameraStream ? (
+                  <>
+                    <video
+                      ref={cameraVideoRef}
+                      autoPlay
+                      playsInline
+                      muted
+                      aria-label="Live camera preview"
+                      className="h-full w-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setCameraStream(null)}
+                      aria-label="Close camera preview"
+                      className="absolute right-2 top-2 inline-flex h-10 w-10 items-center justify-center rounded-full bg-slate-950/75 text-white shadow-md hover:bg-slate-950"
+                    >
+                      <X aria-hidden="true" className="w-5 h-5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={capturePhoto}
+                      className="absolute bottom-2 left-1/2 inline-flex h-11 -translate-x-1/2 items-center gap-2 rounded-full bg-emerald-700 px-4 text-xs font-bold text-white shadow-md hover:bg-emerald-800"
+                    >
+                      <Camera aria-hidden="true" className="w-4 h-4" />
+                      Capture photo
+                    </button>
+                  </>
+                ) : photoUrl ? (
                   <img src={photoUrl} alt="Proof preview" className="h-full w-full object-cover" />
                 ) : (
                   <div className="text-center text-xs text-slate-400">
                     <ImageIcon className="w-8 h-8 mx-auto mb-1 text-slate-300" />
-                    Upload or select a sample photo
+                    Upload a distribution photo
                   </div>
                 )}
                 
-                {/* File Upload trigger */}
-                <label className="absolute bottom-2 right-2 px-3 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 text-white text-[11px] font-bold cursor-pointer flex items-center gap-1.5 shadow-md">
-                  <Upload className="w-3.5 h-3.5" />
-                  Upload Local File
-                  <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
-                </label>
+                {!cameraStream && (
+                  <>
+                    <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={openCamera}
+                        disabled={isOpeningCamera}
+                        className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-emerald-700/90 px-3 text-[11px] font-bold text-white shadow-md transition-colors hover:bg-emerald-800 disabled:cursor-wait disabled:opacity-70"
+                      >
+                        <Camera aria-hidden="true" className="w-3.5 h-3.5" />
+                        {isOpeningCamera ? 'Opening...' : 'Take photo'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => photoInputRef.current?.click()}
+                        className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-slate-900/80 px-3 text-[11px] font-bold text-white shadow-md transition-colors hover:bg-slate-900"
+                      >
+                        <Upload aria-hidden="true" className="w-3.5 h-3.5" />
+                        Choose photo
+                      </button>
+                    </div>
+                    <input
+                      ref={photoInputRef}
+                      type="file"
+                      accept="image/*"
+                      aria-label="Choose distribution proof photo from device"
+                      onChange={handlePhotoUpload}
+                      className="sr-only"
+                    />
+                  </>
+                )}
               </div>
+              {cameraError && (
+                <p role="alert" className="mb-2 text-xs text-rose-700">
+                  {cameraError}
+                </p>
+              )}
 
-              {/* Sample Photo Presets for Demo */}
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] text-slate-400 uppercase font-semibold">Demo Presets:</span>
-                {samplePhotos.map((s, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setPhotoUrl(s.url)}
-                    className="text-[10px] font-semibold px-2 py-1 rounded-md bg-slate-100 hover:bg-teal-50 hover:text-teal-700 border border-slate-200 transition-colors"
-                  >
-                    {s.title}
-                  </button>
-                ))}
-              </div>
             </div>
 
             {/* Distribution Notes */}
